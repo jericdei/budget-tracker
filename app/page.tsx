@@ -13,6 +13,7 @@ import { BudgetPieChart } from "@/components/budget-pie-chart";
 import { BudgetBreakdownList } from "@/components/budget-breakdown-list";
 import { formatCurrency } from "@/lib/format";
 import { TransactionRow } from "@/app/transactions/transaction-row";
+import { AddTransactionDialog } from "@/app/transactions/add-transaction-dialog";
 import { StartNewPeriodDialog } from "@/components/start-new-period-dialog";
 import { AddFundsDialog } from "@/components/add-funds-dialog";
 import { ArrowRight, AlertCircle } from "lucide-react";
@@ -46,7 +47,10 @@ export default async function DashboardPage() {
             {periodLabel} — Budget overview
           </p>
         </div>
-        <StartNewPeriodDialog />
+        <div className="flex gap-2">
+          <AddTransactionDialog categories={categories} />
+          <StartNewPeriodDialog />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
@@ -59,11 +63,10 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             <p
-              className={`min-w-0 break-words text-xl font-bold sm:text-2xl ${
-                remainingFunds >= 0
+              className={`min-w-0 wrap-break-word text-xl font-bold sm:text-2xl ${remainingFunds >= 0
                   ? "text-emerald-700 dark:text-emerald-400"
                   : "text-red-600 dark:text-red-400"
-              }`}
+                }`}
             >
               {formatCurrency(remainingFunds)}
             </p>
@@ -119,7 +122,7 @@ export default async function DashboardPage() {
         <Card className="bg-white/80 dark:bg-slate-900/50">
           <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>Recent Transactions</CardTitle>
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" asChild>
               <Link href="/transactions">
                 View all
                 <ArrowRight className="size-4" />
@@ -128,15 +131,12 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             {recentTransactions.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">
-                No transactions yet.{" "}
-                <Link
-                  href="/transactions"
-                  className="text-emerald-600 hover:underline"
-                >
-                  Add a transaction
-                </Link>
-              </p>
+              <div className="rounded-lg border border-dashed border-slate-300 py-12 text-center dark:border-slate-700">
+                <p className="text-muted-foreground mb-4">
+                  No transactions yet.
+                </p>
+                <AddTransactionDialog categories={categories} />
+              </div>
             ) : (
               <div className="space-y-2">
                 {recentTransactions.slice(0, 5).map((txn) => (
@@ -164,7 +164,7 @@ export default async function DashboardPage() {
         <Card className="bg-white/80 dark:bg-slate-900/50">
           <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>Budget by Category</CardTitle>
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" asChild>
               <Link href="/budget">
                 View all
                 <ArrowRight className="size-4" />

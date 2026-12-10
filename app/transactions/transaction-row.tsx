@@ -12,9 +12,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { ImageIcon, Loader2, Pencil, Trash2 } from "lucide-react";
+import { ImageIcon, Pencil, Trash2 } from "lucide-react";
 import { deleteTransaction } from "@/lib/db/actions";
 import { formatCurrency, formatDateTime } from "@/lib/format";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EditTransactionDialog } from "@/app/transactions/edit-transaction-dialog";
 import type { BudgetCategory } from "@/lib/db/schema";
 
@@ -36,7 +37,6 @@ export function TransactionRow({
   categories?: BudgetCategory[];
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
   const [showDelete, setShowDelete] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showImage, setShowImage] = useState(false);
@@ -46,12 +46,9 @@ export function TransactionRow({
       ? `data:${transaction.imageType};base64,${transaction.imageData}`
       : null;
 
-  function handleDelete() {
-    startTransition(async () => {
-      await deleteTransaction(transaction.id);
-      setShowDelete(false);
-      router.refresh();
-    });
+  async function handleDelete() {
+    await deleteTransaction(transaction.id);
+    router.refresh();
   }
 
   return (
@@ -149,41 +146,21 @@ export function TransactionRow({
         </Dialog>
       )}
 
-      <Dialog open={showDelete} onOpenChange={setShowDelete}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete transaction</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete this transaction of{" "}
-              {formatCurrency(transaction.amount)}? The amount will be restored
-              to the budget category.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowDelete(false)}
-              disabled={isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={isPending}
-            >
-              {isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Deleting...
-                </>
-              ) : (
-                "Delete"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={showDelete}
+        onOpenChange={setShowDelete}
+        title="Delete transaction"
+        description={
+          <>
+            Are you sure you want to delete this transaction of{" "}
+            {formatCurrency(transaction.amount)}? The amount will be restored to
+            the budget category.
+          </>
+        }
+        onConfirm={handleDelete}
+        confirmLabel="Delete"
+        loadingLabel="Deleting..."
+      />
     </>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,10 +20,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { updateTransaction } from "@/lib/db/actions";
 import { compressImage } from "@/lib/utils";
+import { toDateTimeLocal } from "@/lib/format";
 import type { BudgetCategory } from "@/lib/db/schema";
+import { ImageUploadField } from "@/components/image-upload-field";
 
 export function EditTransactionDialog({
   transaction,
@@ -46,16 +48,13 @@ export function EditTransactionDialog({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const dateStr =
-    typeof transaction.date === "string"
-      ? transaction.date.split("T")[0]
-      : new Date(transaction.date).toISOString().split("T")[0];
   const [amount, setAmount] = useState(transaction.amount.toString());
   const [budgetCategoryId, setBudgetCategoryId] = useState(
     transaction.categoryId || ""
   );
-  const [date, setDate] = useState(dateStr);
+  const [dateTime, setDateTime] = useState(() =>
+    toDateTimeLocal(transaction.date)
+  );
   const [description, setDescription] = useState(
     transaction.description ?? ""
   );
@@ -68,13 +67,9 @@ export function EditTransactionDialog({
 
   useEffect(() => {
     if (open) {
-      const d =
-        typeof transaction.date === "string"
-          ? transaction.date.split("T")[0]
-          : new Date(transaction.date).toISOString().split("T")[0];
       setAmount(transaction.amount.toString());
       setBudgetCategoryId(transaction.categoryId || "");
-      setDate(d);
+      setDateTime(toDateTimeLocal(transaction.date));
       setDescription(transaction.description ?? "");
       setImageFile(null);
       setImagePreview(null);
@@ -102,7 +97,7 @@ export function EditTransactionDialog({
       await updateTransaction(transaction.id, {
         amount,
         budgetCategoryId,
-        date,
+        date: dateTime,
         description: description.trim(),
         ...(imageFile
           ? { imageData: imageData ?? null, imageType: imageType ?? null }
@@ -171,12 +166,12 @@ export function EditTransactionDialog({
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="edit-date">Date</Label>
+              <Label htmlFor="edit-date">Date &amp; time</Label>
               <Input
                 id="edit-date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+                type="datetime-local"
+                value={dateTime}
+                onChange={(e) => setDateTime(e.target.value)}
               />
             </div>
             <div className="grid gap-2">
@@ -188,64 +183,13 @@ export function EditTransactionDialog({
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="edit-image">Receipt/photo (optional)</Label>
-              <input
-                ref={fileInputRef}
-                id="edit-image"
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleImageChange}
-              />
-              {imagePreview ? (
-                <div className="relative inline-block">
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="h-24 w-24 rounded-lg border object-cover"
-                  />
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="icon"
-                    className="absolute -right-2 -top-2 h-6 w-6"
-                    onClick={clearImage}
-                  >
-                    <X className="size-3" />
-                  </Button>
-                </div>
-              ) : existingImageSrc ? (
-                <div className="relative inline-block">
-                  <img
-                    src={existingImageSrc}
-                    alt="Current receipt"
-                    className="h-24 w-24 rounded-lg border object-cover"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="mt-2"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <ImagePlus className="size-4" />
-                    Replace image
-                  </Button>
-                </div>
-              ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-fit"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <ImagePlus className="size-4" />
-                  Attach image
-                </Button>
-              )}
-            </div>
+            <ImageUploadField
+              id="edit-image"
+              imagePreview={imagePreview}
+              existingImageSrc={existingImageSrc}
+              onFileChange={handleImageChange}
+              onClear={clearImage}
+            />
           </div>
           <DialogFooter>
             <Button

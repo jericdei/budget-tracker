@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { roundToTwoDecimals } from "@/lib/format";
-import { eq, and, gte, lte, desc, sql, sum } from "drizzle-orm";
+import { eq, and, gte, lte, desc, sum } from "drizzle-orm";
 import { db } from "./index";
 import {
   budgetCategories,
@@ -162,7 +162,7 @@ export async function getIncomeTransactions(periodDate?: Date) {
         lte(incomeTransactions.date, end)
       )
     )
-    .orderBy(incomeTransactions.date);
+    .orderBy(desc(incomeTransactions.date));
 }
 
 export async function createIncomeTransaction(data: {

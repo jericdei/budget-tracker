@@ -37,7 +37,7 @@ export function StartNewPeriodDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline">
           <RotateCcw className="size-4" />
           Start new period
         </Button>

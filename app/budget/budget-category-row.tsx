@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { deleteBudgetCategory, updateBudgetCategory } from "@/lib/db/actions";
 import { BUDGET_TYPE_LABELS } from "@/lib/constants";
@@ -71,12 +72,9 @@ export function BudgetCategoryRow({
     });
   }
 
-  function handleDelete() {
-    startTransition(async () => {
-      await deleteBudgetCategory(category.id);
-      setShowDelete(false);
-      router.refresh();
-    });
+  async function handleDelete() {
+    await deleteBudgetCategory(category.id);
+    router.refresh();
   }
 
   const pct = Math.min(100, (spent / category.allocatedAmount) * 100);
@@ -205,40 +203,20 @@ export function BudgetCategoryRow({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={showDelete} onOpenChange={setShowDelete}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete budget category</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete &quot;{category.name}&quot;? All
-              transactions in this category will also be deleted.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowDelete(false)}
-              disabled={isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={isPending}
-            >
-              {isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Deleting...
-                </>
-              ) : (
-                "Delete"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={showDelete}
+        onOpenChange={setShowDelete}
+        title="Delete budget category"
+        description={
+          <>
+            Are you sure you want to delete &quot;{category.name}&quot;? All
+            transactions in this category will also be deleted.
+          </>
+        }
+        onConfirm={handleDelete}
+        confirmLabel="Delete"
+        loadingLabel="Deleting..."
+      />
     </>
   );
 }

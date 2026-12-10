@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,10 +21,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ImagePlus, Loader2, Plus, X } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import { createTransaction } from "@/lib/db/actions";
+import { toDateTimeLocal } from "@/lib/format";
 import { compressImage } from "@/lib/utils";
 import type { BudgetCategory } from "@/lib/db/schema";
+import { ImageUploadField } from "@/components/image-upload-field";
 
 export function AddTransactionDialog({
   categories,
@@ -33,12 +35,11 @@ export function AddTransactionDialog({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [budgetCategoryId, setBudgetCategoryId] = useState("");
-  const [date, setDate] = useState(
-    new Date().toISOString().split("T")[0]
+  const [dateTime, setDateTime] = useState(() =>
+    toDateTimeLocal(new Date())
   );
   const [description, setDescription] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -70,20 +71,26 @@ export function AddTransactionDialog({
       await createTransaction({
         amount,
         budgetCategoryId,
-        date,
+        date: dateTime,
         description: description.trim() || undefined,
         imageData,
         imageType,
       });
       setAmount("");
       setBudgetCategoryId("");
-      setDate(new Date().toISOString().split("T")[0]);
+      setDateTime(toDateTimeLocal(new Date()));
       setDescription("");
       setImageFile(null);
       setImagePreview(null);
       router.refresh();
       setOpen(false);
     });
+  }
+
+  function clearImage() {
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImageFile(null);
+    setImagePreview(null);
   }
 
   function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -93,12 +100,6 @@ export function AddTransactionDialog({
       setImagePreview(URL.createObjectURL(file));
     }
     e.target.value = "";
-  }
-
-  function clearImage() {
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-    setImageFile(null);
-    setImagePreview(null);
   }
 
   return (
@@ -150,12 +151,12 @@ export function AddTransactionDialog({
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="date">Date</Label>
+              <Label htmlFor="date">Date &amp; time</Label>
               <Input
                 id="date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+                type="datetime-local"
+                value={dateTime}
+                onChange={(e) => setDateTime(e.target.value)}
               />
             </div>
             <div className="grid gap-2">
@@ -167,46 +168,12 @@ export function AddTransactionDialog({
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="image">Receipt/photo (optional)</Label>
-              <input
-                ref={fileInputRef}
-                id="image"
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleImageChange}
-              />
-              {imagePreview ? (
-                <div className="relative inline-block">
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="h-24 w-24 rounded-lg border object-cover"
-                  />
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="icon"
-                    className="absolute -right-2 -top-2 h-6 w-6"
-                    onClick={clearImage}
-                  >
-                    <X className="size-3" />
-                  </Button>
-                </div>
-              ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-fit"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <ImagePlus className="size-4" />
-                  Attach image
-                </Button>
-              )}
-            </div>
+            <ImageUploadField
+              id="image"
+              imagePreview={imagePreview}
+              onFileChange={handleImageChange}
+              onClear={clearImage}
+            />
           </div>
           <DialogFooter>
             <Button

@@ -1,18 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Loader2, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { deleteIncomeTransaction } from "@/lib/db/actions";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 
 export function IncomeTransactionRow({
@@ -26,15 +19,11 @@ export function IncomeTransactionRow({
   };
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
   const [showDelete, setShowDelete] = useState(false);
 
-  function handleDelete() {
-    startTransition(async () => {
-      await deleteIncomeTransaction(transaction.id);
-      setShowDelete(false);
-      router.refresh();
-    });
+  async function handleDelete() {
+    await deleteIncomeTransaction(transaction.id);
+    router.refresh();
   }
 
   return (
@@ -63,40 +52,20 @@ export function IncomeTransactionRow({
         </div>
       </div>
 
-      <Dialog open={showDelete} onOpenChange={setShowDelete}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete income entry</DialogTitle>
-            <DialogDescription>
-              Remove this {formatCurrency(transaction.amount)} from your funds?
-              This will reduce your available funds for this period.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowDelete(false)}
-              disabled={isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={isPending}
-            >
-              {isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Deleting...
-                </>
-              ) : (
-                "Delete"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={showDelete}
+        onOpenChange={setShowDelete}
+        title="Delete income entry"
+        description={
+          <>
+            Remove this {formatCurrency(transaction.amount)} from your funds?
+            This will reduce your available funds for this period.
+          </>
+        }
+        onConfirm={handleDelete}
+        confirmLabel="Delete"
+        loadingLabel="Deleting..."
+      />
     </>
   );
 }
