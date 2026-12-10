@@ -29,6 +29,13 @@
       "when": 1796909173215,
       "tag": "0003_card_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796920283082,
+      "tag": "0004_optional_envelope_goal",
+      "breakpoints": true
     }
   ]
 }

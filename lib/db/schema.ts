@@ -146,7 +146,8 @@ export const envelopeEntryKindEnum = pgEnum("envelope_entry_kind", [
 export const savingsEnvelopes = pgTable("savings_envelopes", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
-  goalAmount: decimal("goal_amount", { precision: 12, scale: 2 }).notNull(),
+  /** Optional target to save up to; null means no target. */
+  goalAmount: decimal("goal_amount", { precision: 12, scale: 2 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

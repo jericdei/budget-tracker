@@ -24,7 +24,7 @@ export function EnvelopeFormDialog({
   open: controlledOpen,
   onOpenChange,
 }: {
-  envelope?: { id: string; name: string; goalAmount: number };
+  envelope?: { id: string; name: string; goalAmount: number | null };
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -35,22 +35,22 @@ export function EnvelopeFormDialog({
   const setOpen = onOpenChange ?? setInternalOpen;
 
   const [name, setName] = useState(envelope?.name ?? "");
-  const [goal, setGoal] = useState(envelope ? String(envelope.goalAmount) : "");
+  const [goal, setGoal] = useState(envelope?.goalAmount ? String(envelope.goalAmount) : "");
 
   function handleOpenChange(next: boolean) {
     if (next) {
       setName(envelope?.name ?? "");
-      setGoal(envelope ? String(envelope.goalAmount) : "");
+      setGoal(envelope?.goalAmount ? String(envelope.goalAmount) : "");
     }
     setOpen(next);
   }
 
-  const valid = !!name.trim() && !!goal && parseFloat(goal) > 0;
+  const valid = !!name.trim() && (goal === "" || parseFloat(goal) > 0);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!valid) return;
-    const data = { name: name.trim(), goalAmount: goal };
+    const data = { name: name.trim(), goalAmount: goal || null };
     startTransition(async () => {
       if (envelope) await updateEnvelope(envelope.id, data);
       else await createEnvelope(data);
@@ -73,7 +73,7 @@ export function EnvelopeFormDialog({
           <DialogHeader>
             <DialogTitle>{isEdit ? "Edit envelope" : "New savings envelope"}</DialogTitle>
             <DialogDescription>
-              Give it a name and a target amount to save up to.
+              Give it a name, and a target to save up to if you have one.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -87,13 +87,13 @@ export function EnvelopeFormDialog({
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="env-goal">Target amount</Label>
+              <Label htmlFor="env-goal">Target amount (optional)</Label>
               <Input
                 id="env-goal"
                 type="number"
                 step="0.01"
                 min="0.01"
-                placeholder="0.00"
+                placeholder="No target"
                 value={goal}
                 onChange={(e) => setGoal(e.target.value)}
               />

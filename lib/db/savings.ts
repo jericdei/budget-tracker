@@ -29,7 +29,7 @@ export async function getEnvelopes() {
     return {
       id: env.id,
       name: env.name,
-      goalAmount: Number(env.goalAmount),
+      goalAmount: env.goalAmount === null ? null : Number(env.goalAmount),
       balance,
       entries: own,
     };
@@ -45,23 +45,28 @@ export async function getTotalSaved() {
   return Number(row?.total ?? 0);
 }
 
-export async function createEnvelope(data: { name: string; goalAmount: string }) {
+/** `goalAmount` empty or null means no target. */
+function goalValue(goal: string | null | undefined) {
+  return goal ? roundToTwoDecimals(goal) : null;
+}
+
+export async function createEnvelope(data: { name: string; goalAmount?: string | null }) {
   await db.insert(savingsEnvelopes).values({
     name: data.name,
-    goalAmount: roundToTwoDecimals(data.goalAmount),
+    goalAmount: goalValue(data.goalAmount),
   });
   refresh();
 }
 
 export async function updateEnvelope(
   id: string,
-  data: { name: string; goalAmount: string },
+  data: { name: string; goalAmount?: string | null },
 ) {
   await db
     .update(savingsEnvelopes)
     .set({
       name: data.name,
-      goalAmount: roundToTwoDecimals(data.goalAmount),
+      goalAmount: goalValue(data.goalAmount),
     })
     .where(eq(savingsEnvelopes.id, id));
   refresh();

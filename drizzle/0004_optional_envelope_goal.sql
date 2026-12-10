@@ -1,0 +1,1 @@
+ALTER TABLE "savings_envelopes" ALTER COLUMN "goal_amount" DROP NOT NULL;

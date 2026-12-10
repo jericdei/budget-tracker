@@ -41,9 +41,10 @@ export function EnvelopeCard({
   const [entryToDelete, setEntryToDelete] = useState<Entry | null>(null);
 
   const { balance, goalAmount } = envelope;
-  const reached = balance >= goalAmount;
-  const toGo = Math.max(0, goalAmount - balance);
-  const pct = goalAmount > 0 ? Math.min(100, Math.round((balance / goalAmount) * 100)) : 0;
+  const hasGoal = goalAmount !== null;
+  const reached = hasGoal && balance >= goalAmount;
+  const toGo = hasGoal ? Math.max(0, goalAmount - balance) : 0;
+  const pct = hasGoal && goalAmount > 0 ? Math.min(100, Math.round((balance / goalAmount) * 100)) : 0;
 
   return (
     <div
@@ -71,7 +72,7 @@ export function EnvelopeCard({
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 font-display text-lg leading-tight font-semibold break-words">{envelope.name}</p>
           <p className="text-xs text-muted-foreground">
-            Target {formatCurrency(goalAmount)}
+            {hasGoal ? `Target ${formatCurrency(goalAmount)}` : "No target, just saving"}
           </p>
         </div>
         <div className="flex shrink-0 gap-0.5">
@@ -106,11 +107,13 @@ export function EnvelopeCard({
           >
             {formatCurrency(balance)}
           </p>
-          <span className="pb-1 text-sm font-semibold">{pct}%</span>
+          {hasGoal && <span className="pb-1 text-sm font-semibold">{pct}%</span>}
         </div>
-        <GoalProgress value={balance} goal={goalAmount} />
+        {hasGoal && <GoalProgress value={balance} goal={goalAmount} />}
         <p className="text-sm text-muted-foreground">
-          {reached ? (
+          {!hasGoal ? (
+            "Saved so far. Set a target any time with the edit button."
+          ) : reached ? (
             <span className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
               <Trophy className="size-4" /> Target reached!
             </span>
@@ -205,15 +208,17 @@ export function EnvelopeCard({
         onOpenChange={(o) => !o && setMode(null)}
         title={`Add to ${envelope.name}`}
         description={
-          reached
-            ? "You've hit the target already. Extra is always welcome!"
-            : `${formatCurrency(toGo)} to go until you hit your target.`
+          !hasGoal
+            ? "Every peso counts!"
+            : reached
+              ? "You've hit the target already. Extra is always welcome!"
+              : `${formatCurrency(toGo)} to go until you hit your target.`
         }
         submitLabel="Add money"
         categories={categories}
         onSubmit={async (v) => {
           await addEnvelopeEntry({ envelopeId: envelope.id, kind: "deposit", ...v });
-          if (!reached && balance + parseFloat(v.amount) >= goalAmount - 0.001) celebrate();
+          if (hasGoal && !reached && balance + parseFloat(v.amount) >= goalAmount - 0.001) celebrate();
         }}
       />
 
