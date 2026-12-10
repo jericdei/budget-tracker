@@ -8,17 +8,19 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Pencil, Trash2 } from "lucide-react";
+import { CreditCard, Pencil, Trash2 } from "lucide-react";
+import type { CardOption } from "@/components/paid-with-select";
 import { CategoryIcon, rowClass } from "@/components/fun";
 import { deleteTransaction } from "@/lib/db/actions";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { EditTransactionDialog } from "@/app/transactions/edit-transaction-dialog";
+import { EditTransactionDialog } from "@/app/(app)/transactions/edit-transaction-dialog";
 import type { BudgetCategory } from "@/lib/db/schema";
 
 export function TransactionRow({
   transaction,
   categories,
+  cards,
 }: {
   transaction: {
     id: string;
@@ -30,8 +32,11 @@ export function TransactionRow({
     categoryType: string;
     imageData: string | null;
     imageType: string | null;
+    creditCardId?: string | null;
+    creditCardName?: string | null;
   };
   categories?: BudgetCategory[];
+  cards?: CardOption[];
 }) {
   const router = useRouter();
   const [showDelete, setShowDelete] = useState(false);
@@ -79,6 +84,12 @@ export function TransactionRow({
               <span className="rounded-full bg-secondary px-2 py-0.5 font-semibold text-secondary-foreground">
                 {transaction.categoryName}
               </span>
+              {transaction.creditCardName && (
+                <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                  <CreditCard className="size-3" />
+                  {transaction.creditCardName}
+                </span>
+              )}
               <span>{formatDateTime(transaction.date)}</span>
             </div>
           </div>
@@ -122,8 +133,10 @@ export function TransactionRow({
             categoryId: transaction.categoryId,
             imageData: transaction.imageData,
             imageType: transaction.imageType,
+            creditCardId: transaction.creditCardId ?? null,
           }}
           categories={categories}
+          cards={cards}
           open={showEdit}
           onOpenChange={setShowEdit}
         />

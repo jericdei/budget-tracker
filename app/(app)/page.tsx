@@ -5,19 +5,22 @@ import {
   getTransactions,
   getBudgetCategories,
   getCurrentPeriodLabel,
+  getFundsBySource,
 } from "@/lib/db/actions";
+import { FUND_SOURCES, FUND_SOURCE_LABELS } from "@/lib/constants";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { BudgetPieChart } from "@/components/budget-pie-chart";
 import { BudgetBreakdownList } from "@/components/budget-breakdown-list";
 import { formatCurrency } from "@/lib/format";
-import { TransactionRow } from "@/app/transactions/transaction-row";
-import { AddTransactionDialog } from "@/app/transactions/add-transaction-dialog";
+import { TransactionRow } from "@/app/(app)/transactions/transaction-row";
+import { AddTransactionDialog } from "@/app/(app)/transactions/add-transaction-dialog";
 import { StartNewPeriodDialog } from "@/components/start-new-period-dialog";
 import { AddFundsDialog } from "@/components/add-funds-dialog";
-import { EmptyState, cardClass } from "@/components/fun";
+import { EmptyState, FUND_SOURCE_LOOK, cardClass } from "@/components/fun";
 import { getTotalDebtBalance } from "@/lib/db/debts";
 import { getTotalSaved } from "@/lib/db/savings";
+import { getCardOptions, getTotalCardBalance } from "@/lib/db/cards";
 import {
   ArrowRight,
   CreditCard,
@@ -71,6 +74,9 @@ export default async function DashboardPage() {
     periodLabel,
     debtLeft,
     totalSaved,
+    fundsBySource,
+    cards,
+    cardBalance,
   ] = await Promise.all([
     getTotalPeriodIncome(),
     getSpendingByCategory(),
@@ -79,6 +85,9 @@ export default async function DashboardPage() {
     getCurrentPeriodLabel(),
     getTotalDebtBalance(),
     getTotalSaved(),
+    getFundsBySource(),
+    getCardOptions(),
+    getTotalCardBalance(),
   ]);
 
   const totalAllocated = spendingByCategory.reduce(
@@ -104,7 +113,7 @@ export default async function DashboardPage() {
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <AddTransactionDialog categories={categories} />
+          <AddTransactionDialog categories={categories} cards={cards} />
           <StartNewPeriodDialog />
         </div>
       </div>
@@ -152,6 +161,51 @@ export default async function DashboardPage() {
         </div>
       </section>
 
+      {/* Funds by source */}
+      <section className="animate-in rounded-3xl border border-violet-100 bg-card/90 p-4 shadow-sm fade-in slide-in-from-bottom-2 duration-700 sm:p-5 dark:border-white/10">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">Where your funds are</h2>
+          <span className="text-xs text-muted-foreground">Added this period</span>
+        </div>
+        {periodIncome > 0 && (
+          <div className="mt-3 flex h-3 w-full gap-1 overflow-hidden rounded-full">
+            {FUND_SOURCES.filter((s) => fundsBySource[s] > 0).map((s) => (
+              <div
+                key={s}
+                className={`h-full origin-left animate-grow rounded-full ${FUND_SOURCE_LOOK[s].bar}`}
+                style={{ width: `${(fundsBySource[s] / periodIncome) * 100}%` }}
+              />
+            ))}
+          </div>
+        )}
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+          {FUND_SOURCES.map((s) => {
+            const look = FUND_SOURCE_LOOK[s];
+            const Icon = look.icon;
+            return (
+              <div
+                key={s}
+                className="group flex flex-col gap-2 rounded-2xl bg-muted/50 p-3 transition-colors hover:bg-accent sm:flex-row sm:items-center sm:gap-3"
+              >
+                <div
+                  className={`flex size-10 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-110 group-hover:-rotate-6 ${look.bubble}`}
+                >
+                  <Icon className="size-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {s === "receivable" ? "Receivables" : FUND_SOURCE_LABELS[s]}
+                  </p>
+                  <p className="truncate font-display text-base font-semibold sm:text-lg">
+                    {formatCurrency(fundsBySource[s])}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Mini stats */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <MiniStat
@@ -168,8 +222,8 @@ export default async function DashboardPage() {
         />
         <MiniStat
           icon={CreditCard}
-          label="Debt left"
-          value={formatCurrency(debtLeft)}
+          label="Debts & cards"
+          value={formatCurrency(debtLeft + cardBalance)}
           href="/debts"
           bubble="bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300"
         />
@@ -217,7 +271,7 @@ export default async function DashboardPage() {
               icon={Receipt}
               title="Nothing here yet"
               description="Log your first expense and watch your budget come to life."
-              action={<AddTransactionDialog categories={categories} />}
+              action={<AddTransactionDialog categories={categories} cards={cards} />}
             />
           ) : (
             <div className="space-y-2">
@@ -234,8 +288,11 @@ export default async function DashboardPage() {
                     categoryType: txn.categoryType,
                     imageData: txn.imageData,
                     imageType: txn.imageType,
+                    creditCardId: txn.creditCardId,
+                    creditCardName: txn.creditCardName,
                   }}
                   categories={categories}
+                  cards={cards}
                 />
               ))}
             </div>

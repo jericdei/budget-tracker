@@ -27,6 +27,9 @@ import {
   Baby,
   Fuel,
   Laptop,
+  Landmark,
+  Banknote,
+  Hourglass,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +42,7 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
   savings: PiggyBank,
   insurance: ShieldCheck,
   other: Sparkles,
+  debt: CreditCard,
 };
 
 // First match wins, so more specific words come first.
@@ -121,6 +125,31 @@ export function CategoryIcon({
     </div>
   );
 }
+
+/** Icon, colors and blurb for where funds are held. */
+export const FUND_SOURCE_LOOK: Record<
+  string,
+  { icon: LucideIcon; bubble: string; bar: string; hint: string }
+> = {
+  bank: {
+    icon: Landmark,
+    bubble: "bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300",
+    bar: "bg-sky-500",
+    hint: "In your accounts",
+  },
+  cash: {
+    icon: Banknote,
+    bubble: "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300",
+    bar: "bg-emerald-500",
+    hint: "On hand",
+  },
+  receivable: {
+    icon: Hourglass,
+    bubble: "bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300",
+    bar: "bg-amber-400",
+    hint: "Still owed to you",
+  },
+};
 
 /* ------------------------------------------------------------------ */
 /* Page header                                                          */

@@ -39,6 +39,10 @@ A budget tracking app built with Next.js, Postgres, Drizzle ORM, React, TypeScri
 
    Open [http://localhost:3000](http://localhost:3000)
 
+## App password
+
+Set `APP_PASSWORD` to lock the app behind a password screen. Once entered, it's remembered in a cookie for a year (the lock icon in the header signs out). Changing the password signs everyone out. If `APP_PASSWORD` is unset, the app is open, which is handy for local dev.
+
 ## Database Scripts
 
 - `bun run db:push` — Push schema changes to the database
@@ -56,7 +60,7 @@ A budget tracking app built with Next.js, Postgres, Drizzle ORM, React, TypeScri
 `docker-compose.yml` runs two services: `app` (Next.js, built from the `Dockerfile`) and `db` (Postgres 18, data in the `db-data` volume). On every start the app container applies pending migrations from `drizzle/`, then starts the server.
 
 1. In Dokploy, create a **Compose** service, connect this Git repository, and keep the compose path as `./docker-compose.yml`.
-2. **Environment:** set `POSTGRES_PASSWORD` (required). `POSTGRES_USER` and `POSTGRES_DB` default to `budget`. The app's `DATABASE_URL` is built from these, so don't set it.
+2. **Environment:** set `APP_PASSWORD` (the password to unlock the app) and `POSTGRES_PASSWORD` (both required). `POSTGRES_USER` and `POSTGRES_DB` default to `budget`. The app's `DATABASE_URL` is built from these, so don't set it.
 3. **Domains:** add your domain to the `app` service, port **3000**.
 4. Deploy.
 
@@ -79,5 +83,5 @@ docker exec -i <db-container> psql -U budget -d budget < budget.sql
 ### Running the stack locally
 
 ```bash
-POSTGRES_PASSWORD=dev docker compose up --build
+APP_PASSWORD=dev POSTGRES_PASSWORD=dev docker compose up --build
 ```

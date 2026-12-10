@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Loader2, Plus } from "lucide-react";
 import { createBudgetCategory } from "@/lib/db/actions";
-import { BUDGET_TYPE_LABELS } from "@/lib/constants";
+import { SELECTABLE_BUDGET_TYPES } from "@/lib/constants";
 
 export function AddBudgetCategoryDialog() {
   const router = useRouter();
@@ -85,7 +85,7 @@ export function AddBudgetCategoryDialog() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(BUDGET_TYPE_LABELS).map(([value, label]) => (
+                  {SELECTABLE_BUDGET_TYPES.map(([value, label]) => (
                     <SelectItem key={value} value={value}>
                       {label}
                     </SelectItem>

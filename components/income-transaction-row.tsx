@@ -1,11 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Coins, Trash2 } from "lucide-react";
-import { rowClass } from "@/components/fun";
-import { deleteIncomeTransaction } from "@/lib/db/actions";
+import { Trash2 } from "lucide-react";
+import { FUND_SOURCE_LOOK, rowClass } from "@/components/fun";
+import {
+  deleteIncomeTransaction,
+  updateIncomeTransactionSource,
+  type FundSource,
+} from "@/lib/db/actions";
+import { FUND_SOURCES, FUND_SOURCE_LABELS } from "@/lib/constants";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 
@@ -17,10 +30,20 @@ export function IncomeTransactionRow({
     amount: number;
     date: Date | string;
     description: string | null;
+    source: FundSource;
   };
 }) {
   const router = useRouter();
   const [showDelete, setShowDelete] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const look = FUND_SOURCE_LOOK[transaction.source];
+  const SourceIcon = look.icon;
+
+  function changeSource(source: string) {
+    startTransition(async () => {
+      await updateIncomeTransactionSource(transaction.id, source as FundSource);
+    });
+  }
 
   async function handleDelete() {
     await deleteIncomeTransaction(transaction.id);
@@ -31,16 +54,41 @@ export function IncomeTransactionRow({
     <>
       <div className={rowClass}>
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 transition-transform group-hover:scale-110 group-hover:-rotate-6 dark:bg-emerald-500/15 dark:text-emerald-300">
-            <Coins className="size-5" />
+          <div
+            className={cn(
+              "flex size-11 shrink-0 items-center justify-center rounded-2xl transition-transform group-hover:scale-110 group-hover:-rotate-6",
+              look.bubble
+            )}
+          >
+            <SourceIcon className="size-5" />
           </div>
           <div className="min-w-0">
             <p className="truncate font-semibold">
               {transaction.description || "Funds added"}
             </p>
-            <p className="text-xs text-muted-foreground">
-              {formatDateTime(transaction.date)}
-            </p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <Select
+                value={transaction.source}
+                onValueChange={changeSource}
+                disabled={isPending}
+              >
+                <SelectTrigger
+                  size="sm"
+                  aria-label="Fund source"
+                  className="h-6 gap-1 rounded-full border-none bg-secondary px-2 py-0 text-xs font-semibold text-secondary-foreground shadow-none [&_svg]:size-3"
+                >
+                  <SelectValue>{FUND_SOURCE_LABELS[transaction.source]}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {FUND_SOURCES.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {FUND_SOURCE_LABELS[s]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <span>{formatDateTime(transaction.date)}</span>
+            </div>
           </div>
         </div>
         <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">

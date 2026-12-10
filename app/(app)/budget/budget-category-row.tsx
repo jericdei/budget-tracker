@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,7 +26,7 @@ import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { deleteBudgetCategory, updateBudgetCategory } from "@/lib/db/actions";
-import { BUDGET_TYPE_LABELS } from "@/lib/constants";
+import { BUDGET_TYPE_LABELS, SELECTABLE_BUDGET_TYPES } from "@/lib/constants";
 import { formatCurrency } from "@/lib/format";
 
 export function BudgetCategoryRow({
@@ -78,6 +79,8 @@ export function BudgetCategoryRow({
     router.refresh();
   }
 
+  const isDebt = category.type === "debt";
+
   const usedPct =
     category.allocatedAmount > 0
       ? Math.round((spent / category.allocatedAmount) * 100)
@@ -92,9 +95,18 @@ export function BudgetCategoryRow({
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
               <div className="flex min-w-0 items-center gap-2">
                 <p className="truncate font-semibold">{category.name}</p>
-                <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
-                  {BUDGET_TYPE_LABELS[category.type] ?? category.type}
-                </span>
+                {isDebt ? (
+                  <Link
+                    href="/debts"
+                    className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700 hover:underline dark:bg-amber-500/20 dark:text-amber-300"
+                  >
+                    Debt
+                  </Link>
+                ) : (
+                  <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+                    {BUDGET_TYPE_LABELS[category.type] ?? category.type}
+                  </span>
+                )}
               </div>
               <span
                 className={`text-xs font-medium sm:text-sm ${
@@ -157,6 +169,15 @@ export function BudgetCategoryRow({
                   onChange={(e) => setEditName(e.target.value)}
                 />
               </div>
+              {isDebt ? (
+                <p className="rounded-2xl bg-secondary px-3 py-2 text-sm text-secondary-foreground">
+                  This category tracks a debt. Change the total or lender on the{" "}
+                  <Link href="/debts" className="font-semibold underline">
+                    Debts page
+                  </Link>
+                  .
+                </p>
+              ) : (
               <div className="grid gap-2">
                 <Label htmlFor="edit-type">Type</Label>
                 <Select value={editType} onValueChange={setEditType}>
@@ -164,7 +185,7 @@ export function BudgetCategoryRow({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.entries(BUDGET_TYPE_LABELS).map(([value, label]) => (
+                    {SELECTABLE_BUDGET_TYPES.map(([value, label]) => (
                       <SelectItem key={value} value={value}>
                         {label}
                       </SelectItem>
@@ -172,6 +193,7 @@ export function BudgetCategoryRow({
                   </SelectContent>
                 </Select>
               </div>
+              )}
               <div className="grid gap-2">
                 <Label htmlFor="edit-amount">Amount per period</Label>
                 <Input
@@ -219,7 +241,8 @@ export function BudgetCategoryRow({
         description={
           <>
             Are you sure you want to delete &quot;{category.name}&quot;? All
-            transactions in this category will also be deleted.
+            transactions in this category will also be deleted
+            {isDebt && ", and the debt will stop being tracked"}.
           </>
         }
         onConfirm={handleDelete}

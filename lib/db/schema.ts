@@ -13,6 +13,7 @@ export const budgetCategoryTypeEnum = pgEnum("budget_category_type", [
   "savings",
   "insurance",
   "other",
+  "debt",
 ]);
 
 export const budgetCategories = pgTable("budget_categories", {
@@ -32,11 +33,41 @@ export const budgetPeriods = pgTable("budget_periods", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const fundSourceEnum = pgEnum("fund_source", ["bank", "cash", "receivable"]);
+
 export const incomeTransactions = pgTable("income_transactions", {
   id: uuid("id").primaryKey().defaultRandom(),
   amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+  /** Where the money is: in the bank, as cash, or still owed to you (receivable). */
+  source: fundSourceEnum("source").notNull().default("bank"),
   date: timestamp("date").notNull(),
   description: text("description"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const creditCards = pgTable("credit_cards", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  /** Day of the month the bill is due (1–31). */
+  dueDay: integer("due_day").notNull(),
+  /** How much you allow yourself to charge per calendar month. */
+  monthlyLimit: decimal("monthly_limit", { precision: 12, scale: 2 }).notNull(),
+  /** Balance already owed when the card was added. */
+  openingBalance: decimal("opening_balance", { precision: 12, scale: 2 })
+    .notNull()
+    .default("0"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/** Payments toward a card's balance. Not budget spending: the purchases already were. */
+export const cardPayments = pgTable("card_payments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  cardId: uuid("card_id")
+    .notNull()
+    .references(() => creditCards.id, { onDelete: "cascade" }),
+  amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+  date: timestamp("date").notNull(),
+  note: text("note"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -50,32 +81,28 @@ export const transactions = pgTable("transactions", {
   description: text("description"),
   imageData: text("image_data"),
   imageType: text("image_type"),
+  /** Paid with this credit card; null means paid from funds. */
+  creditCardId: uuid("credit_card_id").references(() => creditCards.id, {
+    onDelete: "set null",
+  }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+/**
+ * A debt is backed by a budget category (type "debt"): its name and per-period budget
+ * live on the category, and every transaction in that category counts as a payment.
+ */
 export const debts = pgTable("debts", {
   id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
+  budgetCategoryId: uuid("budget_category_id")
+    .notNull()
+    .unique()
+    .references(() => budgetCategories.id, { onDelete: "cascade" }),
   lender: text("lender"),
   originalAmount: decimal("original_amount", { precision: 12, scale: 2 }).notNull(),
   /** Day of the month a payment is usually due (1–31). */
   dueDay: integer("due_day"),
   notes: text("notes"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
-
-export const debtPayments = pgTable("debt_payments", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  debtId: uuid("debt_id")
-    .notNull()
-    .references(() => debts.id, { onDelete: "cascade" }),
-  amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
-  date: timestamp("date").notNull(),
-  note: text("note"),
-  /** Budget expense logged together with this payment, if any. */
-  transactionId: uuid("transaction_id").references(() => transactions.id, {
-    onDelete: "set null",
-  }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -108,6 +135,7 @@ export const envelopeEntries = pgTable("envelope_entries", {
 });
 
 export type Debt = typeof debts.$inferSelect;
+export type CreditCard = typeof creditCards.$inferSelect;
 export type SavingsEnvelope = typeof savingsEnvelopes.$inferSelect;
 
 export type BudgetCategory = typeof budgetCategories.$inferSelect;

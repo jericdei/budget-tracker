@@ -16,15 +16,17 @@ import { AddFundsDialog } from "@/components/add-funds-dialog";
 import { TransactionRow } from "./transaction-row";
 import { IncomeTransactionRow } from "@/components/income-transaction-row";
 import { formatCurrency } from "@/lib/format";
+import { getCardOptions } from "@/lib/db/cards";
 import { EmptyState, PageHeader, cardClass } from "@/components/fun";
 import { ArrowDownLeft, ArrowUpRight, Coins, Receipt } from "lucide-react";
 
 export default async function TransactionsPage() {
-  const [transactions, incomeTransactions, categories, periodLabel] = await Promise.all([
+  const [transactions, incomeTransactions, categories, periodLabel, cards] = await Promise.all([
     getTransactions(),
     getIncomeTransactions(),
     getBudgetCategories(),
     getCurrentPeriodLabel(),
+    getCardOptions(),
   ]);
 
   const totalSpent = transactions.reduce(
@@ -44,7 +46,7 @@ export default async function TransactionsPage() {
         subtitle={`${periodLabel} · Every expense auto-deducts from its budget`}
         actions={
           <>
-            <AddTransactionDialog categories={categories} />
+            <AddTransactionDialog categories={categories} cards={cards} />
             <AddFundsDialog />
           </>
         }
@@ -88,7 +90,7 @@ export default async function TransactionsPage() {
               icon={Receipt}
               title="No spending yet this period"
               description="Nice and quiet! Log an expense when you make one."
-              action={<AddTransactionDialog categories={categories} />}
+              action={<AddTransactionDialog categories={categories} cards={cards} />}
             />
           ) : (
             <div className="space-y-2">
@@ -105,8 +107,11 @@ export default async function TransactionsPage() {
                     categoryType: txn.categoryType,
                     imageData: txn.imageData,
                     imageType: txn.imageType,
+                    creditCardId: txn.creditCardId,
+                    creditCardName: txn.creditCardName,
                   }}
                   categories={categories}
+                  cards={cards}
                 />
               ))}
             </div>
@@ -139,6 +144,7 @@ export default async function TransactionsPage() {
                     amount: Number(txn.amount),
                     date: txn.date,
                     description: txn.description,
+                    source: txn.source,
                   }}
                 />
               ))}

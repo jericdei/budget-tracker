@@ -6,8 +6,8 @@ import {
   CalendarClock,
   ChevronDown,
   HandCoins,
-  Link2,
   Pencil,
+  Wallet,
   PartyPopper,
   Trash2,
 } from "lucide-react";
@@ -16,22 +16,12 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { MoneyEntryDialog } from "@/components/money-entry-dialog";
 import { celebrate } from "@/components/celebrate";
 import { DebtFormDialog } from "./debt-form-dialog";
-import {
-  addDebtPayment,
-  deleteDebt,
-  deleteDebtPayment,
-  type DebtWithPayments,
-} from "@/lib/db/debts";
+import { deleteDebt, type DebtWithPayments } from "@/lib/db/debts";
+import { createTransaction, deleteTransaction } from "@/lib/db/actions";
 import { formatCurrency, formatDate, ordinal } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export function DebtCard({
-  debt,
-  categories,
-}: {
-  debt: DebtWithPayments;
-  categories: { id: string; name: string }[];
-}) {
+export function DebtCard({ debt }: { debt: DebtWithPayments }) {
   const [showPay, setShowPay] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
@@ -53,7 +43,7 @@ export function DebtCard({
       )}
     >
       <div className="flex items-start gap-3">
-        <CategoryIcon name={debt.name} type="other" />
+        <CategoryIcon name={debt.name} type="debt" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="truncate font-display text-lg font-semibold">{debt.name}</p>
@@ -68,6 +58,11 @@ export function DebtCard({
             {debt.dueDay && !paidOff && (
               <span className="flex items-center gap-1">
                 <CalendarClock className="size-3" /> Due every {ordinal(debt.dueDay)}
+              </span>
+            )}
+            {!paidOff && debt.perPeriod > 0 && (
+              <span className="flex items-center gap-1">
+                <Wallet className="size-3" /> {formatCurrency(debt.perPeriod)}/period in budget
               </span>
             )}
             {debt.notes && <span>{debt.notes}</span>}
@@ -151,14 +146,7 @@ export function DebtCard({
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{p.note || "Payment"}</p>
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  {formatDate(p.date)}
-                  {p.transactionId && (
-                    <span className="flex items-center gap-0.5" title="Also logged as a budget expense">
-                      <Link2 className="size-3" /> in budget
-                    </span>
-                  )}
-                </p>
+                <p className="text-xs text-muted-foreground">{formatDate(p.date)}</p>
               </div>
               <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                 {formatCurrency(p.amount)}
@@ -177,33 +165,42 @@ export function DebtCard({
         </ul>
       )}
 
-      <MoneyEntryDialog
-        open={showPay}
-        onOpenChange={setShowPay}
-        title={`Pay ${debt.name}`}
-        description="Every payment gets you closer to debt-free."
-        submitLabel="Log payment"
-        max={debt.balance}
-        categories={categories}
-        onSubmit={async (v) => {
-          await addDebtPayment({ debtId: debt.id, ...v });
-          if (parseFloat(v.amount) >= debt.balance - 0.001) celebrate();
-        }}
-      />
+      {showPay && (
+        <MoneyEntryDialog
+          open={showPay}
+          onOpenChange={setShowPay}
+          title={`Pay ${debt.name}`}
+          description="This adds a transaction in the debt's budget category, so it comes out of your funds."
+          submitLabel="Log payment"
+          max={debt.balance}
+          defaultAmount={debt.perPeriod > 0 ? Math.min(debt.perPeriod, debt.balance) : undefined}
+          onSubmit={async (v) => {
+            await createTransaction({
+              amount: v.amount,
+              budgetCategoryId: debt.categoryId,
+              date: v.date,
+              description: v.note || `${debt.name} payment`,
+            });
+            if (parseFloat(v.amount) >= debt.balance - 0.001) celebrate();
+          }}
+        />
+      )}
 
       <DebtFormDialog debt={debt} open={showEdit} onOpenChange={setShowEdit} />
 
       <ConfirmDialog
         open={showDelete}
         onOpenChange={setShowDelete}
-        title="Delete debt"
+        title="Stop tracking debt"
         description={
           <>
-            Delete &quot;{debt.name}&quot; and its payment history? Expenses already
-            logged in your budget will stay.
+            Stop tracking &quot;{debt.name}&quot; as a debt? Its budget category and
+            payments stay, as a regular expense category.
           </>
         }
         onConfirm={() => deleteDebt(debt.id)}
+        confirmLabel="Stop tracking"
+        loadingLabel="Removing..."
       />
 
       <ConfirmDialog
@@ -212,13 +209,12 @@ export function DebtCard({
         title="Delete payment"
         description={
           <>
-            Remove this {formatCurrency(paymentToDelete?.amount ?? 0)} payment?
-            {paymentToDelete?.transactionId &&
-              " The matching budget expense will be removed too."}
+            Remove this {formatCurrency(paymentToDelete?.amount ?? 0)} payment? Its
+            transaction is deleted too, and the amount goes back to your funds.
           </>
         }
         onConfirm={async () => {
-          if (paymentToDelete) await deleteDebtPayment(paymentToDelete.id);
+          if (paymentToDelete) await deleteTransaction(paymentToDelete.id);
         }}
       />
     </div>

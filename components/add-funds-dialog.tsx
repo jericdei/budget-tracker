@@ -15,7 +15,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Coins, Loader2 } from "lucide-react";
-import { createIncomeTransaction } from "@/lib/db/actions";
+import { createIncomeTransaction, type FundSource } from "@/lib/db/actions";
+import { FUND_SOURCES, FUND_SOURCE_LABELS } from "@/lib/constants";
+import { FUND_SOURCE_LOOK } from "@/components/fun";
 import { celebrate } from "@/components/celebrate";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +33,7 @@ export function AddFundsDialog({
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [description, setDescription] = useState("");
+  const [source, setSource] = useState<FundSource>("bank");
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,10 +43,12 @@ export function AddFundsDialog({
         amount,
         date,
         description: description.trim() || undefined,
+        source,
       });
       setAmount("");
       setDate(new Date().toISOString().split("T")[0]);
       setDescription("");
+      setSource("bank");
       setOpen(false);
       celebrate();
       router.refresh();
@@ -74,6 +79,49 @@ export function AddFundsDialog({
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label id="funds-source-label">Where is it?</Label>
+              <div
+                role="radiogroup"
+                aria-labelledby="funds-source-label"
+                className="grid grid-cols-3 gap-2"
+              >
+                {FUND_SOURCES.map((s) => {
+                  const look = FUND_SOURCE_LOOK[s];
+                  const Icon = look.icon;
+                  const selected = source === s;
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setSource(s)}
+                      className={cn(
+                        "flex flex-col items-center gap-1.5 rounded-2xl border-2 px-2 py-3 text-sm font-semibold transition-all active:scale-95",
+                        selected
+                          ? "border-primary bg-accent shadow-md shadow-violet-500/15"
+                          : "border-transparent bg-muted/60 text-muted-foreground hover:bg-muted"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "flex size-9 items-center justify-center rounded-xl transition-transform",
+                          look.bubble,
+                          selected && "scale-110 -rotate-6"
+                        )}
+                      >
+                        <Icon className="size-4" />
+                      </span>
+                      {FUND_SOURCE_LABELS[s]}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {FUND_SOURCE_LOOK[source].hint}
+              </p>
+            </div>
             <div className="grid gap-2">
               <Label htmlFor="funds-amount">Amount</Label>
               <Input

@@ -27,11 +27,14 @@ import { toDateTimeLocal } from "@/lib/format";
 import { compressImage } from "@/lib/utils";
 import type { BudgetCategory } from "@/lib/db/schema";
 import { ImageUploadField } from "@/components/image-upload-field";
+import { FUNDS, PaidWithSelect, type CardOption } from "@/components/paid-with-select";
 
 export function AddTransactionDialog({
   categories,
+  cards = [],
 }: {
   categories: BudgetCategory[];
+  cards?: CardOption[];
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -44,6 +47,7 @@ export function AddTransactionDialog({
   const [description, setDescription] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [paidWith, setPaidWith] = useState(FUNDS);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -75,6 +79,7 @@ export function AddTransactionDialog({
         description: description.trim() || undefined,
         imageData,
         imageType,
+        creditCardId: paidWith === FUNDS ? null : paidWith,
       });
       setAmount("");
       setBudgetCategoryId("");
@@ -82,6 +87,7 @@ export function AddTransactionDialog({
       setDescription("");
       setImageFile(null);
       setImagePreview(null);
+      setPaidWith(FUNDS);
       router.refresh();
       setOpen(false);
     });
@@ -150,6 +156,12 @@ export function AddTransactionDialog({
                 </SelectContent>
               </Select>
             </div>
+            <PaidWithSelect
+              id="paid-with"
+              value={paidWith}
+              onChange={setPaidWith}
+              cards={cards}
+            />
             <div className="grid gap-2">
               <Label htmlFor="date">Date &amp; time</Label>
               <Input

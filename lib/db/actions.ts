@@ -7,6 +7,7 @@ import { db } from "./index";
 import {
   budgetCategories,
   budgetPeriods,
+  creditCards,
   incomeTransactions,
   transactions,
   type NewBudgetCategory,
@@ -27,9 +28,7 @@ export async function createBudgetCategory(data: {
     type: data.type as NewBudgetCategory["type"],
     allocatedAmount: roundToTwoDecimals(data.allocatedAmount),
   });
-  revalidatePath("/");
-  revalidatePath("/budget");
-  revalidatePath("/transactions");
+  revalidatePath("/", "layout");
 }
 
 export async function updateBudgetCategory(
@@ -46,16 +45,12 @@ export async function updateBudgetCategory(
       }),
     })
     .where(eq(budgetCategories.id, id));
-  revalidatePath("/");
-  revalidatePath("/budget");
-  revalidatePath("/transactions");
+  revalidatePath("/", "layout");
 }
 
 export async function deleteBudgetCategory(id: string) {
   await db.delete(budgetCategories).where(eq(budgetCategories.id, id));
-  revalidatePath("/");
-  revalidatePath("/budget");
-  revalidatePath("/transactions");
+  revalidatePath("/", "layout");
 }
 
 /** Bi-monthly periods: 1st–15th and 16th–end of month (used when no manual period set) */
@@ -91,9 +86,7 @@ export async function startNewPeriod(startedAt: Date) {
   await db.insert(budgetPeriods).values({
     startedAt,
   });
-  revalidatePath("/");
-  revalidatePath("/budget");
-  revalidatePath("/transactions");
+  revalidatePath("/", "layout");
 }
 
 export type PeriodBounds = { start: Date; end: Date };
@@ -165,26 +158,44 @@ export async function getIncomeTransactions(periodDate?: Date) {
     .orderBy(desc(incomeTransactions.date));
 }
 
+export type FundSource = (typeof incomeTransactions.$inferInsert)["source"] & string;
+
+/** Funds added this period, totalled per source (bank, cash, receivable). */
+export async function getFundsBySource() {
+  const { start, end } = await getPeriodBounds();
+  const rows = await db
+    .select({ source: incomeTransactions.source, total: sum(incomeTransactions.amount) })
+    .from(incomeTransactions)
+    .where(and(gte(incomeTransactions.date, start), lte(incomeTransactions.date, end)))
+    .groupBy(incomeTransactions.source);
+  const totals: Record<FundSource, number> = { bank: 0, cash: 0, receivable: 0 };
+  for (const r of rows) totals[r.source] = Number(r.total ?? 0);
+  return totals;
+}
+
+export async function updateIncomeTransactionSource(id: string, source: FundSource) {
+  await db.update(incomeTransactions).set({ source }).where(eq(incomeTransactions.id, id));
+  revalidatePath("/", "layout");
+}
+
 export async function createIncomeTransaction(data: {
   amount: string;
   date: string;
   description?: string;
+  source: FundSource;
 }) {
   await db.insert(incomeTransactions).values({
     amount: roundToTwoDecimals(data.amount),
+    source: data.source,
     date: new Date(data.date),
     description: data.description ?? null,
   });
-  revalidatePath("/");
-  revalidatePath("/budget");
-  revalidatePath("/transactions");
+  revalidatePath("/", "layout");
 }
 
 export async function deleteIncomeTransaction(id: string) {
   await db.delete(incomeTransactions).where(eq(incomeTransactions.id, id));
-  revalidatePath("/");
-  revalidatePath("/budget");
-  revalidatePath("/transactions");
+  revalidatePath("/", "layout");
 }
 
 export async function getTransactions(periodDate?: Date) {
@@ -202,12 +213,15 @@ export async function getTransactions(periodDate?: Date) {
       categoryId: transactions.budgetCategoryId,
       categoryName: budgetCategories.name,
       categoryType: budgetCategories.type,
+      creditCardId: transactions.creditCardId,
+      creditCardName: creditCards.name,
     })
     .from(transactions)
     .innerJoin(
       budgetCategories,
       eq(transactions.budgetCategoryId, budgetCategories.id),
     )
+    .leftJoin(creditCards, eq(transactions.creditCardId, creditCards.id))
     .where(and(gte(transactions.date, start), lte(transactions.date, end)))
     .orderBy(desc(transactions.date));
 
@@ -253,8 +267,11 @@ export async function createTransaction(data: {
   description?: string;
   imageData?: string;
   imageType?: string;
+  /** Paid with this credit card instead of from funds. */
+  creditCardId?: string | null;
 }) {
   await db.insert(transactions).values({
+    creditCardId: data.creditCardId ?? null,
     amount: roundToTwoDecimals(data.amount),
     budgetCategoryId: data.budgetCategoryId,
     date: new Date(data.date),
@@ -262,9 +279,7 @@ export async function createTransaction(data: {
     imageData: data.imageData ?? null,
     imageType: data.imageType ?? null,
   });
-  revalidatePath("/");
-  revalidatePath("/transactions");
-  revalidatePath("/budget");
+  revalidatePath("/", "layout");
 }
 
 export async function updateTransaction(
@@ -276,6 +291,7 @@ export async function updateTransaction(
     description?: string;
     imageData?: string | null;
     imageType?: string | null;
+    creditCardId?: string | null;
   },
 ) {
   await db
@@ -291,16 +307,13 @@ export async function updateTransaction(
       }),
       ...(data.imageData !== undefined && { imageData: data.imageData }),
       ...(data.imageType !== undefined && { imageType: data.imageType }),
+      ...(data.creditCardId !== undefined && { creditCardId: data.creditCardId }),
     })
     .where(eq(transactions.id, id));
-  revalidatePath("/");
-  revalidatePath("/transactions");
-  revalidatePath("/budget");
+  revalidatePath("/", "layout");
 }
 
 export async function deleteTransaction(id: string) {
   await db.delete(transactions).where(eq(transactions.id, id));
-  revalidatePath("/");
-  revalidatePath("/transactions");
-  revalidatePath("/budget");
+  revalidatePath("/", "layout");
 }

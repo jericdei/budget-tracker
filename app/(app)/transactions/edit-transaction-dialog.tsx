@@ -26,10 +26,12 @@ import { compressImage } from "@/lib/utils";
 import { toDateTimeLocal } from "@/lib/format";
 import type { BudgetCategory } from "@/lib/db/schema";
 import { ImageUploadField } from "@/components/image-upload-field";
+import { FUNDS, PaidWithSelect, type CardOption } from "@/components/paid-with-select";
 
 export function EditTransactionDialog({
   transaction,
   categories,
+  cards = [],
   open,
   onOpenChange,
 }: {
@@ -41,8 +43,10 @@ export function EditTransactionDialog({
     categoryId: string;
     imageData: string | null;
     imageType: string | null;
+    creditCardId: string | null;
   };
   categories: BudgetCategory[];
+  cards?: CardOption[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -60,6 +64,7 @@ export function EditTransactionDialog({
   );
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [paidWith, setPaidWith] = useState(transaction.creditCardId ?? FUNDS);
   const existingImageSrc =
     transaction.imageData && transaction.imageType
       ? `data:${transaction.imageType};base64,${transaction.imageData}`
@@ -73,8 +78,9 @@ export function EditTransactionDialog({
       setDescription(transaction.description ?? "");
       setImageFile(null);
       setImagePreview(null);
+      setPaidWith(transaction.creditCardId ?? FUNDS);
     }
-  }, [open, transaction.id, transaction.amount, transaction.date, transaction.description, transaction.categoryId]);
+  }, [open, transaction.id, transaction.amount, transaction.date, transaction.description, transaction.categoryId, transaction.creditCardId]);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -99,6 +105,7 @@ export function EditTransactionDialog({
         budgetCategoryId,
         date: dateTime,
         description: description.trim(),
+        creditCardId: paidWith === FUNDS ? null : paidWith,
         ...(imageFile
           ? { imageData: imageData ?? null, imageType: imageType ?? null }
           : {}),
@@ -165,6 +172,12 @@ export function EditTransactionDialog({
                 </SelectContent>
               </Select>
             </div>
+            <PaidWithSelect
+              id="edit-paid-with"
+              value={paidWith}
+              onChange={setPaidWith}
+              cards={cards}
+            />
             <div className="grid gap-2">
               <Label htmlFor="edit-date">Date &amp; time</Label>
               <Input

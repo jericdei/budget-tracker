@@ -42,6 +42,7 @@ export function MoneyEntryDialog({
   description,
   submitLabel,
   max,
+  defaultAmount,
   categories,
   onSubmit,
 }: {
@@ -52,12 +53,15 @@ export function MoneyEntryDialog({
   submitLabel: string;
   /** Upper limit for the amount, e.g. the remaining balance. */
   max?: number;
+  /** Pre-filled amount. Mount the dialog only while open so it's fresh each time. */
+  defaultAmount?: number;
   /** When given, shows the budget category picker. */
   categories?: { id: string; name: string }[];
   onSubmit: (values: MoneyEntryValues) => Promise<void>;
 }) {
   const [isPending, startTransition] = useTransition();
-  const [amount, setAmount] = useState("");
+  const initialAmount = defaultAmount ? defaultAmount.toFixed(2) : "";
+  const [amount, setAmount] = useState(initialAmount);
   const [date, setDate] = useState(todayInputValue);
   const [note, setNote] = useState("");
   const [categoryId, setCategoryId] = useState(NO_CATEGORY);
@@ -68,7 +72,7 @@ export function MoneyEntryDialog({
   const valid = !!amount && value > 0 && !tooMuch && !!date;
 
   function reset() {
-    setAmount("");
+    setAmount(initialAmount);
     setDate(todayInputValue());
     setNote("");
     setCategoryId(NO_CATEGORY);

@@ -15,6 +15,13 @@
       "when": 1796902588804,
       "tag": "0001_debts_and_savings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796904404993,
+      "tag": "0002_debt_categories_fund_sources_cards",
+      "breakpoints": true
     }
   ]
 }
