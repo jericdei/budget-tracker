@@ -1,4 +1,4 @@
-# Budget Tracker
+# Bebecorn Finance
 
 A budget tracking app built with Next.js, Postgres, Drizzle ORM, React, TypeScript, Tailwind, and shadcn/ui.
 

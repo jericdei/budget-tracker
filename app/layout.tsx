@@ -20,7 +20,7 @@ const fredoka = Fredoka({
 });
 
 export const metadata: Metadata = {
-  title: "Budget Tracker",
+  title: "Bebecorn Finance",
   description: "Track funds, plan your budget, and manage expenses",
 };
 
@@ -56,9 +56,9 @@ export default function RootLayout({
                   <Wallet className="size-5" />
                 </span>
                 <span className="font-display text-xl font-semibold tracking-tight">
-                  Budget
+                  Bebecorn{" "}
                   <span className="bg-gradient-to-r from-violet-600 to-fuchsia-500 bg-clip-text text-transparent dark:from-violet-300 dark:to-fuchsia-300">
-                    Tracker
+                    Finance
                   </span>
                 </span>
               </Link>
