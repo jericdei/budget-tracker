@@ -178,25 +178,25 @@ export default async function DashboardPage() {
             ))}
           </div>
         )}
-        <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
           {FUND_SOURCES.map((s) => {
             const look = FUND_SOURCE_LOOK[s];
             const Icon = look.icon;
             return (
               <div
                 key={s}
-                className="group flex flex-col gap-2 rounded-2xl bg-muted/50 p-3 transition-colors hover:bg-accent sm:flex-row sm:items-center sm:gap-3"
+                className="group flex min-w-0 items-center gap-3 rounded-2xl bg-muted/50 p-3 transition-colors hover:bg-accent"
               >
                 <div
                   className={`flex size-10 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-110 group-hover:-rotate-6 ${look.bubble}`}
                 >
                   <Icon className="size-5" />
                 </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-muted-foreground">
+                <div className="flex min-w-0 flex-1 items-baseline justify-between gap-2 sm:block">
+                  <p className="text-sm font-medium text-muted-foreground sm:text-xs">
                     {s === "receivable" ? "Receivables" : FUND_SOURCE_LABELS[s]}
                   </p>
-                  <p className="truncate font-display text-base font-semibold sm:text-lg">
+                  <p className="font-display text-base font-semibold break-words tabular-nums sm:text-lg">
                     {formatCurrency(fundsBySource[s])}
                   </p>
                 </div>
@@ -323,7 +323,7 @@ export default async function DashboardPage() {
               }
             />
           ) : (
-            <div className="grid items-start gap-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
               <div className="hidden md:sticky md:top-24 md:block">
                 <BudgetPieChart data={spendingByCategory} />
               </div>
@@ -353,7 +353,7 @@ function MiniStat({
   return (
     <Wrapper
       href={href as string}
-      className="group flex animate-in items-center gap-3 rounded-3xl border border-violet-100 bg-card/90 p-4 shadow-sm fade-in slide-in-from-bottom-2 duration-700 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-violet-500/10 dark:border-white/10">
+      className="group flex min-w-0 animate-in flex-col gap-2 rounded-3xl border border-violet-100 bg-card/90 p-4 shadow-sm fade-in slide-in-from-bottom-2 duration-700 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-violet-500/10 sm:flex-row sm:items-center sm:gap-3 dark:border-white/10">
       <div
         className={`flex size-11 shrink-0 items-center justify-center rounded-2xl transition-transform group-hover:-rotate-6 group-hover:scale-110 ${bubble}`}
       >
@@ -361,7 +361,7 @@ function MiniStat({
       </div>
       <div className="min-w-0">
         <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <p className="truncate font-display text-lg font-semibold sm:text-xl">
+        <p className="font-display text-base font-semibold break-words tabular-nums sm:text-xl">
           {value}
         </p>
       </div>

@@ -46,7 +46,7 @@ export function DebtCard({ debt }: { debt: DebtWithPayments }) {
         <CategoryIcon name={debt.name} type="debt" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate font-display text-lg font-semibold">{debt.name}</p>
+            <p className="min-w-0 font-display text-lg leading-tight font-semibold break-words">{debt.name}</p>
             {paidOff && (
               <span className="flex animate-pop items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
                 <PartyPopper className="size-3" /> Paid off!

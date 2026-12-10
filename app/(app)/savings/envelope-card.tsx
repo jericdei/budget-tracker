@@ -69,7 +69,7 @@ export function EnvelopeCard({
       <div className="flex items-start gap-3">
         <CategoryIcon name={envelope.name} type="savings" />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-lg font-semibold">{envelope.name}</p>
+          <p className="line-clamp-2 font-display text-lg leading-tight font-semibold break-words">{envelope.name}</p>
           <p className="text-xs text-muted-foreground">
             Target {formatCurrency(goalAmount)}
           </p>

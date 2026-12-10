@@ -68,7 +68,7 @@ export function CreditCardTile({ card, index }: { card: CreditCardSummary; index
         <div aria-hidden className="absolute -bottom-16 -left-10 size-40 rounded-full bg-white/5" />
         <div className="relative flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate font-display text-lg font-semibold">{card.name}</p>
+            <p className="line-clamp-2 font-display text-lg leading-tight font-semibold break-words">{card.name}</p>
             <p className="flex items-center gap-1 text-xs text-white/80">
               <CalendarClock className="size-3" /> Due every {ordinal(card.dueDay)}
             </p>

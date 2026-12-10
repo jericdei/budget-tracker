@@ -93,8 +93,8 @@ export function BudgetCategoryRow({
           <CategoryIcon name={category.name} type={category.type} />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-              <div className="flex min-w-0 items-center gap-2">
-                <p className="truncate font-semibold">{category.name}</p>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <p className="min-w-0 font-semibold break-words">{category.name}</p>
                 {isDebt ? (
                   <Link
                     href="/debts"

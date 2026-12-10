@@ -53,24 +53,24 @@ export default async function TransactionsPage() {
       />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <div className="flex animate-in items-center gap-3 rounded-3xl border border-violet-100 bg-card/90 p-4 shadow-sm fade-in slide-in-from-bottom-2 duration-500 dark:border-white/10">
+        <div className="flex min-w-0 animate-in flex-col gap-2 rounded-3xl border border-violet-100 bg-card/90 p-4 shadow-sm fade-in slide-in-from-bottom-2 sm:flex-row sm:items-center sm:gap-3 duration-500 dark:border-white/10">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
             <ArrowDownLeft className="size-5" />
           </div>
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">Money in</p>
-            <p className="truncate font-display text-lg font-semibold text-emerald-600 sm:text-xl dark:text-emerald-400">
+            <p className="font-display text-base font-semibold break-words tabular-nums text-emerald-600 sm:text-xl dark:text-emerald-400">
               +{formatCurrency(totalIncome)}
             </p>
           </div>
         </div>
-        <div className="flex animate-in items-center gap-3 rounded-3xl border border-violet-100 bg-card/90 p-4 shadow-sm fade-in slide-in-from-bottom-2 duration-700 dark:border-white/10">
+        <div className="flex min-w-0 animate-in flex-col gap-2 rounded-3xl border border-violet-100 bg-card/90 p-4 shadow-sm fade-in slide-in-from-bottom-2 sm:flex-row sm:items-center sm:gap-3 duration-700 dark:border-white/10">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-pink-100 text-pink-600 dark:bg-pink-500/15 dark:text-pink-300">
             <ArrowUpRight className="size-5" />
           </div>
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">Money out</p>
-            <p className="truncate font-display text-lg font-semibold text-rose-600 sm:text-xl dark:text-rose-400">
+            <p className="font-display text-base font-semibold break-words tabular-nums text-rose-600 sm:text-xl dark:text-rose-400">
               -{formatCurrency(totalSpent)}
             </p>
           </div>

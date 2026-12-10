@@ -77,7 +77,7 @@ export function TransactionRow({
             />
           )}
           <div className="min-w-0">
-            <p className="truncate font-semibold">
+            <p className="line-clamp-2 font-semibold break-words">
               {transaction.description || transaction.categoryName}
             </p>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
