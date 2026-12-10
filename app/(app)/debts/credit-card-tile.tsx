@@ -8,6 +8,7 @@ import { MoneyEntryDialog } from "@/components/money-entry-dialog";
 import { celebrate } from "@/components/celebrate";
 import { FunProgress } from "@/components/fun";
 import { CardFormDialog } from "./card-form-dialog";
+import { CardPlans } from "./card-plans";
 import {
   addCardPayment,
   deleteCardPayment,
@@ -28,7 +29,15 @@ type HistoryItem =
   | { kind: "purchase"; id: string; amount: number; date: Date; label: string }
   | { kind: "payment"; id: string; amount: number; date: Date; label: string };
 
-export function CreditCardTile({ card, index }: { card: CreditCardSummary; index: number }) {
+export function CreditCardTile({
+  card,
+  index,
+  categories,
+}: {
+  card: CreditCardSummary;
+  index: number;
+  categories: { id: string; name: string }[];
+}) {
   const [showPay, setShowPay] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
@@ -176,6 +185,13 @@ export function CreditCardTile({ card, index }: { card: CreditCardSummary; index
           </ul>
         )}
       </div>
+
+      <CardPlans
+        cardId={card.id}
+        cardName={card.name}
+        plans={card.plans}
+        categories={categories}
+      />
 
       {showPay && (
         <MoneyEntryDialog

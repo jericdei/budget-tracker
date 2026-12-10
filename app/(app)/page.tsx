@@ -20,7 +20,7 @@ import { AddFundsDialog } from "@/components/add-funds-dialog";
 import { EmptyState, FUND_SOURCE_LOOK, cardClass } from "@/components/fun";
 import { getTotalDebtBalance } from "@/lib/db/debts";
 import { getTotalSaved } from "@/lib/db/savings";
-import { getCardOptions, getTotalCardBalance } from "@/lib/db/cards";
+import { getCardOptions, getCardTotals } from "@/lib/db/cards";
 import {
   ArrowRight,
   CreditCard,
@@ -76,7 +76,7 @@ export default async function DashboardPage() {
     totalSaved,
     fundsBySource,
     cards,
-    cardBalance,
+    cardTotals,
   ] = await Promise.all([
     getTotalPeriodIncome(),
     getSpendingByCategory(),
@@ -87,7 +87,7 @@ export default async function DashboardPage() {
     getTotalSaved(),
     getFundsBySource(),
     getCardOptions(),
-    getTotalCardBalance(),
+    getCardTotals(),
   ]);
 
   const totalAllocated = spendingByCategory.reduce(
@@ -223,7 +223,7 @@ export default async function DashboardPage() {
         <MiniStat
           icon={CreditCard}
           label="Debts & cards"
-          value={formatCurrency(debtLeft + cardBalance)}
+          value={formatCurrency(debtLeft + cardTotals.balance + cardTotals.planRemaining)}
           href="/debts"
           bubble="bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300"
         />

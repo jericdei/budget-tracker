@@ -71,6 +71,34 @@ export const cardPayments = pgTable("card_payments", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const cardPlanKindEnum = pgEnum("card_plan_kind", ["installment", "subscription"]);
+
+/**
+ * A fixed monthly charge on a credit card: an installment (a set number of months)
+ * or a subscription (open-ended, or a fixed term). Each month's charge is logged as a
+ * card transaction linked by `transactions.card_plan_id`.
+ */
+export const cardPlans = pgTable("card_plans", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  cardId: uuid("card_id")
+    .notNull()
+    .references(() => creditCards.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  kind: cardPlanKindEnum("kind").notNull(),
+  monthlyAmount: decimal("monthly_amount", { precision: 12, scale: 2 }).notNull(),
+  /** Number of monthly charges in total; null for an open-ended subscription. */
+  totalMonths: integer("total_months"),
+  /** Months already charged before you started tracking it here. */
+  paidBefore: integer("paid_before").notNull().default(0),
+  /** Budget category each month's charge is logged under. */
+  budgetCategoryId: uuid("budget_category_id").references(() => budgetCategories.id, {
+    onDelete: "set null",
+  }),
+  /** Set when a subscription is cancelled (or a plan is stopped early). */
+  endedAt: timestamp("ended_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const transactions = pgTable("transactions", {
   id: uuid("id").primaryKey().defaultRandom(),
   amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
@@ -83,6 +111,10 @@ export const transactions = pgTable("transactions", {
   imageType: text("image_type"),
   /** Paid with this credit card; null means paid from funds. */
   creditCardId: uuid("credit_card_id").references(() => creditCards.id, {
+    onDelete: "set null",
+  }),
+  /** One month's charge of this installment or subscription. */
+  cardPlanId: uuid("card_plan_id").references(() => cardPlans.id, {
     onDelete: "set null",
   }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -136,6 +168,7 @@ export const envelopeEntries = pgTable("envelope_entries", {
 
 export type Debt = typeof debts.$inferSelect;
 export type CreditCard = typeof creditCards.$inferSelect;
+export type CardPlan = typeof cardPlans.$inferSelect;
 export type SavingsEnvelope = typeof savingsEnvelopes.$inferSelect;
 
 export type BudgetCategory = typeof budgetCategories.$inferSelect;

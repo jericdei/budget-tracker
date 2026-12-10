@@ -1,9 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { asc, desc, eq, isNotNull } from "drizzle-orm";
+import { asc, count, desc, eq, isNotNull } from "drizzle-orm";
 import { db } from "./index";
-import { budgetCategories, cardPayments, creditCards, transactions } from "./schema";
+import {
+  budgetCategories,
+  cardPayments,
+  cardPlans,
+  creditCards,
+  transactions,
+} from "./schema";
 import { roundToTwoDecimals } from "@/lib/format";
 
 function refresh() {
@@ -27,7 +33,7 @@ export async function getCreditCards() {
   const cards = await db.select().from(creditCards).orderBy(asc(creditCards.createdAt));
   if (cards.length === 0) return [];
 
-  const [purchases, payments] = await Promise.all([
+  const [purchases, payments, plans] = await Promise.all([
     db
       .select({
         id: transactions.id,
@@ -35,6 +41,7 @@ export async function getCreditCards() {
         amount: transactions.amount,
         date: transactions.date,
         description: transactions.description,
+        cardPlanId: transactions.cardPlanId,
         categoryName: budgetCategories.name,
       })
       .from(transactions)
@@ -42,6 +49,11 @@ export async function getCreditCards() {
       .where(isNotNull(transactions.creditCardId))
       .orderBy(desc(transactions.date)),
     db.select().from(cardPayments).orderBy(desc(cardPayments.date)),
+    db
+      .select({ plan: cardPlans, categoryName: budgetCategories.name })
+      .from(cardPlans)
+      .leftJoin(budgetCategories, eq(cardPlans.budgetCategoryId, budgetCategories.id))
+      .orderBy(asc(cardPlans.createdAt)),
   ]);
 
   const { start, end } = monthBounds();
@@ -70,13 +82,88 @@ export async function getCreditCards() {
       monthSpent,
       purchases: own,
       payments: paid,
+      plans: sortPlans(
+        plans
+          .filter((p) => p.plan.cardId === card.id)
+          .map((p) =>
+            summarizePlan(
+              p.plan,
+              p.categoryName,
+              own.filter((t) => t.cardPlanId === p.plan.id),
+              start,
+              end
+            )
+          )
+      ),
     };
   });
 }
 
-export async function getTotalCardBalance() {
+export type CardPlanSummary = ReturnType<typeof summarizePlan>;
+export type CardPlanStatus = "active" | "completed" | "ended";
+
+/**
+ * Progress of an installment/subscription. Months paid = months charged before tracking
+ * + charges logged here. A plan with a term is completed once every month is charged.
+ */
+function summarizePlan(
+  plan: typeof cardPlans.$inferSelect,
+  categoryName: string | null,
+  charges: { id: string; amount: number; date: Date }[],
+  monthStart: Date,
+  monthEnd: Date
+) {
+  const monthlyAmount = Number(plan.monthlyAmount);
+  const monthsPaid = plan.paidBefore + charges.length;
+  const totalMonths = plan.totalMonths;
+  const monthsLeft = totalMonths === null ? null : Math.max(0, totalMonths - monthsPaid);
+  const status: CardPlanStatus =
+    totalMonths !== null && monthsPaid >= totalMonths
+      ? "completed"
+      : plan.endedAt
+        ? "ended"
+        : "active";
+  const lastCharge = charges[0] ?? null; // charges come newest first
+
+  return {
+    id: plan.id,
+    cardId: plan.cardId,
+    name: plan.name,
+    kind: plan.kind,
+    monthlyAmount,
+    totalMonths,
+    paidBefore: plan.paidBefore,
+    budgetCategoryId: plan.budgetCategoryId,
+    categoryName,
+    endedAt: plan.endedAt,
+    monthsPaid,
+    monthsLeft,
+    status,
+    /** Still to be charged: only for active plans with a fixed number of months. */
+    remaining: status === "active" && monthsLeft !== null ? monthsLeft * monthlyAmount : 0,
+    chargedThisMonth: charges.some((c) => c.date >= monthStart && c.date <= monthEnd),
+    lastChargeDate: lastCharge?.date ?? null,
+    chargeCount: charges.length,
+  };
+}
+
+function sortPlans(list: CardPlanSummary[]) {
+  const rank: Record<CardPlanStatus, number> = { active: 0, ended: 1, completed: 2 };
+  return list.sort((a, b) => rank[a.status] - rank[b.status]);
+}
+
+/**
+ * Card balances owed now, plus installment months not yet charged (future payables).
+ */
+export async function getCardTotals() {
   const cards = await getCreditCards();
-  return cards.reduce((acc, c) => acc + c.balance, 0);
+  return {
+    balance: cards.reduce((acc, c) => acc + c.balance, 0),
+    planRemaining: cards.reduce(
+      (acc, c) => acc + c.plans.reduce((a, p) => a + p.remaining, 0),
+      0
+    ),
+  };
 }
 
 /** Minimal list for "Paid with" pickers. */
@@ -141,4 +228,95 @@ export async function addCardPayment(data: {
 export async function deleteCardPayment(id: string) {
   await db.delete(cardPayments).where(eq(cardPayments.id, id));
   refresh();
+}
+
+type PlanInput = {
+  cardId: string;
+  name: string;
+  kind: "installment" | "subscription";
+  monthlyAmount: string;
+  /** Required for installments; null for an open-ended subscription. */
+  totalMonths: number | null;
+  paidBefore: number;
+  budgetCategoryId: string | null;
+};
+
+function planValues(data: PlanInput) {
+  const totalMonths = data.kind === "installment" ? (data.totalMonths ?? 1) : data.totalMonths;
+  return {
+    cardId: data.cardId,
+    name: data.name,
+    kind: data.kind,
+    monthlyAmount: roundToTwoDecimals(data.monthlyAmount),
+    totalMonths,
+    paidBefore: Math.max(0, data.paidBefore),
+    budgetCategoryId: data.budgetCategoryId,
+  };
+}
+
+export async function createCardPlan(data: PlanInput) {
+  await db.insert(cardPlans).values(planValues(data));
+  refresh();
+}
+
+export async function updateCardPlan(id: string, data: PlanInput) {
+  await db.update(cardPlans).set(planValues(data)).where(eq(cardPlans.id, id));
+  refresh();
+}
+
+/** Deletes the plan. Charges already logged stay as card spending. */
+export async function deleteCardPlan(id: string) {
+  await db.delete(cardPlans).where(eq(cardPlans.id, id));
+  refresh();
+}
+
+/** Cancel a subscription (or stop a plan early), or resume it with `ended: false`. */
+export async function setCardPlanEnded(id: string, ended: boolean) {
+  await db
+    .update(cardPlans)
+    .set({ endedAt: ended ? new Date() : null })
+    .where(eq(cardPlans.id, id));
+  refresh();
+}
+
+/**
+ * Logs one month's charge: a transaction on the plan's card, under its budget category
+ * (or the one picked now, which is then remembered on the plan).
+ * Returns whether this charge completed the plan.
+ */
+export async function logCardPlanCharge(data: {
+  planId: string;
+  amount: string;
+  date: string;
+  note?: string;
+  budgetCategoryId?: string;
+}) {
+  const [plan] = await db.select().from(cardPlans).where(eq(cardPlans.id, data.planId));
+  if (!plan) throw new Error("Plan not found");
+  const categoryId = data.budgetCategoryId ?? plan.budgetCategoryId;
+  if (!categoryId) throw new Error("Pick a budget category");
+
+  const [{ value: logged }] = await db
+    .select({ value: count() })
+    .from(transactions)
+    .where(eq(transactions.cardPlanId, plan.id));
+  const monthNumber = plan.paidBefore + logged + 1;
+  const label =
+    plan.totalMonths !== null
+      ? `${plan.name} (${monthNumber} of ${plan.totalMonths})`
+      : plan.name;
+
+  await db.insert(transactions).values({
+    amount: roundToTwoDecimals(data.amount),
+    budgetCategoryId: categoryId,
+    date: new Date(data.date),
+    description: data.note ? `${label} · ${data.note}` : label,
+    creditCardId: plan.cardId,
+    cardPlanId: plan.id,
+  });
+  if (categoryId !== plan.budgetCategoryId) {
+    await db.update(cardPlans).set({ budgetCategoryId: categoryId }).where(eq(cardPlans.id, plan.id));
+  }
+  refresh();
+  return { completed: plan.totalMonths !== null && monthNumber >= plan.totalMonths };
 }

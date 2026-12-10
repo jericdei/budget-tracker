@@ -1,23 +1,31 @@
 import { getDebts, getLinkableCategories } from "@/lib/db/debts";
 import { getCreditCards } from "@/lib/db/cards";
+import { getBudgetCategories } from "@/lib/db/actions";
 import { EmptyState, PageHeader } from "@/components/fun";
 import { formatCurrency } from "@/lib/format";
-import { CreditCard, Landmark, Mountain, PartyPopper, Trophy } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { CalendarRange, CreditCard, Landmark, Mountain, PartyPopper, Trophy } from "lucide-react";
 import { DebtCard } from "./debt-card";
 import { DebtFormDialog } from "./debt-form-dialog";
 import { CardFormDialog } from "./card-form-dialog";
 import { CreditCardTile } from "./credit-card-tile";
 
 export default async function DebtsPage() {
-  const [debts, linkable, cards] = await Promise.all([
+  const [debts, linkable, cards, allCategories] = await Promise.all([
     getDebts(),
     getLinkableCategories(),
     getCreditCards(),
+    getBudgetCategories(),
   ]);
+  const categories = allCategories.map((c) => ({ id: c.id, name: c.name }));
 
   const debtLeft = debts.reduce((acc, d) => acc + d.balance, 0);
   const cardsLeft = cards.reduce((acc, c) => acc + c.balance, 0);
-  const totalLeft = debtLeft + cardsLeft;
+  const plansLeft = cards.reduce(
+    (acc, c) => acc + c.plans.reduce((a, p) => a + p.remaining, 0),
+    0
+  );
+  const totalLeft = debtLeft + cardsLeft + plansLeft;
 
   const totalOriginal = debts.reduce((acc, d) => acc + d.originalAmount, 0);
   const totalPaid = debts.reduce((acc, d) => acc + Math.min(d.paid, d.originalAmount), 0);
@@ -60,7 +68,12 @@ export default async function DebtsPage() {
                 {formatCurrency(totalLeft)}
               </p>
             </div>
-            <div className="grid max-w-md grid-cols-2 gap-2 text-sm">
+            <div
+              className={cn(
+                "grid max-w-xl gap-2 text-sm",
+                plansLeft > 0 ? "grid-cols-1 min-[420px]:grid-cols-3" : "grid-cols-2"
+              )}
+            >
               <div className="rounded-2xl bg-white/15 px-3 py-2 backdrop-blur">
                 <p className="flex items-center gap-1.5 text-xs text-white/80">
                   <Landmark className="size-3.5" /> Debts
@@ -73,6 +86,14 @@ export default async function DebtsPage() {
                 </p>
                 <p className="font-display text-lg font-semibold">{formatCurrency(cardsLeft)}</p>
               </div>
+              {plansLeft > 0 && (
+                <div className="rounded-2xl bg-white/15 px-3 py-2 backdrop-blur">
+                  <p className="flex items-center gap-1.5 text-xs text-white/80">
+                    <CalendarRange className="size-3.5" /> Installments
+                  </p>
+                  <p className="font-display text-lg font-semibold">{formatCurrency(plansLeft)}</p>
+                </div>
+              )}
             </div>
             {debts.length > 0 && (
               <div className="space-y-2">
@@ -116,7 +137,7 @@ export default async function DebtsPage() {
           <h2 className="text-xl font-semibold">Credit cards</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {cards.map((c, i) => (
-              <CreditCardTile key={c.id} card={c} index={i} />
+              <CreditCardTile key={c.id} card={c} index={i} categories={categories} />
             ))}
           </div>
         </section>

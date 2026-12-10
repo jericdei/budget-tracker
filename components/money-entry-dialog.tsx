@@ -44,6 +44,9 @@ export function MoneyEntryDialog({
   max,
   defaultAmount,
   categories,
+  categoryRequired = false,
+  defaultCategoryId,
+  notePlaceholder = "e.g. December installment",
   onSubmit,
 }: {
   open: boolean;
@@ -57,6 +60,10 @@ export function MoneyEntryDialog({
   defaultAmount?: number;
   /** When given, shows the budget category picker. */
   categories?: { id: string; name: string }[];
+  /** The entry must go under a category (no "Don't log it" option). */
+  categoryRequired?: boolean;
+  defaultCategoryId?: string | null;
+  notePlaceholder?: string;
   onSubmit: (values: MoneyEntryValues) => Promise<void>;
 }) {
   const [isPending, startTransition] = useTransition();
@@ -64,18 +71,24 @@ export function MoneyEntryDialog({
   const [amount, setAmount] = useState(initialAmount);
   const [date, setDate] = useState(todayInputValue);
   const [note, setNote] = useState("");
-  const [categoryId, setCategoryId] = useState(NO_CATEGORY);
+  const initialCategory = defaultCategoryId ?? NO_CATEGORY;
+  const [categoryId, setCategoryId] = useState(initialCategory);
   const [error, setError] = useState<string | null>(null);
 
   const value = parseFloat(amount);
   const tooMuch = max !== undefined && value > max + 0.001;
-  const valid = !!amount && value > 0 && !tooMuch && !!date;
+  const valid =
+    !!amount &&
+    value > 0 &&
+    !tooMuch &&
+    !!date &&
+    (!categoryRequired || categoryId !== NO_CATEGORY);
 
   function reset() {
     setAmount(initialAmount);
     setDate(todayInputValue());
     setNote("");
-    setCategoryId(NO_CATEGORY);
+    setCategoryId(initialCategory);
     setError(null);
   }
 
@@ -153,20 +166,27 @@ export function MoneyEntryDialog({
               <Label htmlFor="entry-note">Note (optional)</Label>
               <Input
                 id="entry-note"
-                placeholder="e.g. December installment"
+                placeholder={notePlaceholder}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
             </div>
             {categories && categories.length > 0 && (
               <div className="grid gap-2">
-                <Label htmlFor="entry-category">Also log as a budget expense</Label>
-                <Select value={categoryId} onValueChange={setCategoryId}>
+                <Label htmlFor="entry-category">
+                  {categoryRequired ? "Budget category" : "Also log as a budget expense"}
+                </Label>
+                <Select
+                  value={categoryRequired && categoryId === NO_CATEGORY ? "" : categoryId}
+                  onValueChange={setCategoryId}
+                >
                   <SelectTrigger id="entry-category">
-                    <SelectValue />
+                    <SelectValue placeholder="Pick a category" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NO_CATEGORY}>Don&apos;t log it</SelectItem>
+                    {!categoryRequired && (
+                      <SelectItem value={NO_CATEGORY}>Don&apos;t log it</SelectItem>
+                    )}
                     {categories.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {c.name}
@@ -175,7 +195,9 @@ export function MoneyEntryDialog({
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Pick a category to deduct this from your budget too.
+                  {categoryRequired
+                    ? "This charge is deducted from that category's budget."
+                    : "Pick a category to deduct this from your budget too."}
                 </p>
               </div>
             )}
