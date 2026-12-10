@@ -14,10 +14,17 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Plus } from "lucide-react";
+import { Coins, Loader2 } from "lucide-react";
 import { createIncomeTransaction } from "@/lib/db/actions";
+import { celebrate } from "@/components/celebrate";
+import { cn } from "@/lib/utils";
 
-export function AddFundsDialog() {
+export function AddFundsDialog({
+  variant = "default",
+}: {
+  /** "hero" renders a white button for use on the purple gradient card. */
+  variant?: "default" | "hero";
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
@@ -38,6 +45,7 @@ export function AddFundsDialog() {
       setDate(new Date().toISOString().split("T")[0]);
       setDescription("");
       setOpen(false);
+      celebrate();
       router.refresh();
     });
   }
@@ -45,8 +53,14 @@ export function AddFundsDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">
-          <Plus className="size-4" />
+        <Button
+          variant={variant === "hero" ? "secondary" : "outline"}
+          className={cn(
+            variant === "hero" &&
+              "bg-white text-violet-700 shadow-lg shadow-violet-900/20 hover:bg-white/90 dark:bg-white dark:text-violet-700"
+          )}
+        >
+          <Coins className="size-4" />
           Add funds
         </Button>
       </DialogTrigger>
@@ -107,7 +121,10 @@ export function AddFundsDialog() {
                   Adding...
                 </>
               ) : (
-                "Add funds"
+                <>
+                  <Coins className="size-4" />
+                  Add funds
+                </>
               )}
             </Button>
           </DialogFooter>

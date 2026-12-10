@@ -1,5 +1,5 @@
-import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import postgres from "postgres";
+import { drizzle } from "drizzle-orm/postgres-js";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -11,7 +11,7 @@ function getDb() {
         "DATABASE_URL is not set. Add it to your .env file. See .env.example"
       );
     }
-    _db = drizzle(neon(url));
+    _db = drizzle(postgres(url, { max: 10 }));
   }
   return _db;
 }

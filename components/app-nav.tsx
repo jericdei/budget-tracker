@@ -1,36 +1,21 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PiggyBank, Receipt, LayoutDashboard, Menu } from "lucide-react";
+import { PiggyBank, Receipt, LayoutDashboard } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 
 const navItems = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/", label: "Home", icon: LayoutDashboard },
   { href: "/budget", label: "Budget", icon: PiggyBank },
   { href: "/transactions", label: "Transactions", icon: Receipt },
 ];
 
-function NavLinks({
-  onClick,
-  variant = "desktop",
-}: {
-  onClick?: () => void;
-  variant?: "desktop" | "mobile";
-}) {
+/** Desktop: pill-shaped nav in the header. */
+export function AppNav() {
   const pathname = usePathname();
-  const isDesktop = variant === "desktop";
   return (
-    <>
+    <nav className="hidden gap-1 rounded-full border border-violet-100 bg-card/70 p-1 shadow-sm sm:flex dark:border-white/10">
       {navItems.map((item) => {
         const isActive = pathname === item.href;
         const Icon = item.icon;
@@ -38,19 +23,12 @@ function NavLinks({
           <Link
             key={item.href}
             href={item.href}
-            onClick={onClick}
+            aria-current={isActive ? "page" : undefined}
             className={cn(
-              "flex items-center gap-2 rounded-md text-sm font-medium transition-colors",
-              isDesktop
-                ? "px-4 py-2"
-                : "px-4 py-3",
-              isDesktop && isActive
-                ? "bg-background text-foreground shadow-sm"
-                : isDesktop
-                  ? "text-muted-foreground hover:text-foreground"
-                  : isActive
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+              "flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all",
+              isActive
+                ? "bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-md shadow-violet-500/30"
+                : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
             )}
           >
             <Icon className="size-4 shrink-0" />
@@ -58,41 +36,35 @@ function NavLinks({
           </Link>
         );
       })}
-    </>
+    </nav>
   );
 }
 
-export function AppNav() {
-  const [open, setOpen] = useState(false);
-
+/** Mobile: app-style bottom tab bar. */
+export function MobileTabBar() {
+  const pathname = usePathname();
   return (
-    <>
-      {/* Mobile: Hamburger menu */}
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="sm:hidden"
-            aria-label="Open menu"
+    <nav className="fixed inset-x-3 bottom-3 z-30 flex justify-around rounded-3xl border border-violet-100 bg-card/85 p-1.5 shadow-xl shadow-violet-500/15 backdrop-blur-xl sm:hidden dark:border-white/10 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+      {navItems.map((item) => {
+        const isActive = pathname === item.href;
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={isActive ? "page" : undefined}
+            className={cn(
+              "flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] font-semibold transition-all active:scale-95",
+              isActive
+                ? "bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-md shadow-violet-500/30"
+                : "text-muted-foreground"
+            )}
           >
-            <Menu className="size-5" />
-          </Button>
-        </SheetTrigger>
-        <SheetContent side="left" className="w-72 px-0 sm:hidden">
-          <SheetHeader className="px-6 pb-4">
-            <SheetTitle>Menu</SheetTitle>
-          </SheetHeader>
-          <nav className="flex flex-col gap-1 px-4">
-            <NavLinks variant="mobile" onClick={() => setOpen(false)} />
-          </nav>
-        </SheetContent>
-      </Sheet>
-
-      {/* Desktop: Full nav */}
-      <nav className="hidden rounded-lg bg-muted/60 p-1 sm:flex">
-        <NavLinks />
-      </nav>
-    </>
+            <Icon className={cn("size-5", isActive && "animate-pop")} />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

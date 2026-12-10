@@ -16,6 +16,8 @@ import { AddFundsDialog } from "@/components/add-funds-dialog";
 import { TransactionRow } from "./transaction-row";
 import { IncomeTransactionRow } from "@/components/income-transaction-row";
 import { formatCurrency } from "@/lib/format";
+import { EmptyState, PageHeader, cardClass } from "@/components/fun";
+import { ArrowDownLeft, ArrowUpRight, Coins, Receipt } from "lucide-react";
 
 export default async function TransactionsPage() {
   const [transactions, incomeTransactions, categories, periodLabel] = await Promise.all([
@@ -35,68 +37,59 @@ export default async function TransactionsPage() {
   );
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100">
-            Transactions
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground sm:text-base">
-            {periodLabel} — Log expenses to auto-deduct from budget
-          </p>
+    <div className="space-y-6 sm:space-y-8">
+      <PageHeader
+        icon={Receipt}
+        title="Transactions"
+        subtitle={`${periodLabel} · Every expense auto-deducts from its budget`}
+        actions={
+          <>
+            <AddTransactionDialog categories={categories} />
+            <AddFundsDialog />
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="flex animate-in items-center gap-3 rounded-3xl border border-violet-100 bg-card/90 p-4 shadow-sm fade-in slide-in-from-bottom-2 duration-500 dark:border-white/10">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+            <ArrowDownLeft className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-muted-foreground">Money in</p>
+            <p className="truncate font-display text-lg font-semibold text-emerald-600 sm:text-xl dark:text-emerald-400">
+              +{formatCurrency(totalIncome)}
+            </p>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <AddTransactionDialog categories={categories} />
-          <AddFundsDialog />
+        <div className="flex animate-in items-center gap-3 rounded-3xl border border-violet-100 bg-card/90 p-4 shadow-sm fade-in slide-in-from-bottom-2 duration-700 dark:border-white/10">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-pink-100 text-pink-600 dark:bg-pink-500/15 dark:text-pink-300">
+            <ArrowUpRight className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-muted-foreground">Money out</p>
+            <p className="truncate font-display text-lg font-semibold text-rose-600 sm:text-xl dark:text-rose-400">
+              -{formatCurrency(totalSpent)}
+            </p>
+          </div>
         </div>
       </div>
 
-      <Card className="bg-white/80 dark:bg-slate-900/50">
+      <Card className={cardClass}>
         <CardHeader>
-          <CardTitle>Funds added this period</CardTitle>
+          <CardTitle className="text-xl">Spending</CardTitle>
           <CardDescription>
-            Total: +{formatCurrency(totalIncome)} — Income that increases your available funds.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {incomeTransactions.length === 0 ? (
-            <p className="text-center text-muted-foreground py-6 text-sm">
-              No funds added yet. Click &quot;Add funds&quot; when you receive income.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {incomeTransactions.map((txn) => (
-                <IncomeTransactionRow
-                  key={txn.id}
-                  transaction={{
-                    id: txn.id,
-                    amount: Number(txn.amount),
-                    date: txn.date,
-                    description: txn.description,
-                  }}
-                />
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card className="bg-white/80 dark:bg-slate-900/50">
-        <CardHeader>
-          <CardTitle>This Period&apos;s Spending</CardTitle>
-          <CardDescription>
-            Total: {formatCurrency(totalSpent)} — Each transaction deducts from
-            its budget category automatically.
+            Each transaction deducts from its budget category automatically.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {transactions.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-slate-300 py-12 text-center dark:border-slate-700">
-              <p className="text-muted-foreground mb-4">
-                No transactions this period. Add a transaction to track spending.
-              </p>
-              <AddTransactionDialog categories={categories} />
-            </div>
+            <EmptyState
+              icon={Receipt}
+              title="No spending yet this period"
+              description="Nice and quiet! Log an expense when you make one."
+              action={<AddTransactionDialog categories={categories} />}
+            />
           ) : (
             <div className="space-y-2">
               {transactions.map((txn) => (
@@ -114,6 +107,39 @@ export default async function TransactionsPage() {
                     imageType: txn.imageType,
                   }}
                   categories={categories}
+                />
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className={cardClass}>
+        <CardHeader>
+          <CardTitle className="text-xl">Funds added</CardTitle>
+          <CardDescription>
+            Income that increases your available funds this period.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {incomeTransactions.length === 0 ? (
+            <EmptyState
+              icon={Coins}
+              title="No funds added yet"
+              description="Got paid? Add it here to fill up your budget."
+              action={<AddFundsDialog />}
+            />
+          ) : (
+            <div className="space-y-2">
+              {incomeTransactions.map((txn) => (
+                <IncomeTransactionRow
+                  key={txn.id}
+                  transaction={{
+                    id: txn.id,
+                    amount: Number(txn.amount),
+                    date: txn.date,
+                    description: txn.description,
+                  }}
                 />
               ))}
             </div>

@@ -1,29 +1,28 @@
 "use client";
 
-import { Pie, PieChart, Cell } from "recharts";
+import { Pie, PieChart, Cell, Label } from "recharts";
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
   type ChartConfig,
 } from "@/components/ui/chart";
 import { formatCurrency } from "@/lib/format";
 
+// Purple-led palette with playful accents.
 const CHART_COLORS = [
-  "oklch(0.65 0.22 25)",   // coral
-  "oklch(0.6 0.18 145)",   // teal
-  "oklch(0.55 0.2 265)",   // violet
-  "oklch(0.75 0.18 85)",   // amber
-  "oklch(0.6 0.22 15)",    // red
-  "oklch(0.55 0.15 250)",  // indigo
-  "oklch(0.7 0.15 160)",   // emerald
-  "oklch(0.65 0.2 330)",   // rose
-  "oklch(0.6 0.2 200)",    // cyan
-  "oklch(0.7 0.14 100)",   // lime
-  "oklch(0.5 0.2 300)",    // purple
-  "oklch(0.65 0.15 50)",   // orange
+  "oklch(0.56 0.24 293)", // violet
+  "oklch(0.66 0.24 330)", // magenta
+  "oklch(0.78 0.15 75)", // sunny amber
+  "oklch(0.7 0.13 185)", // teal
+  "oklch(0.7 0.2 15)", // coral
+  "oklch(0.62 0.2 265)", // indigo
+  "oklch(0.75 0.15 320)", // orchid
+  "oklch(0.72 0.17 145)", // mint
+  "oklch(0.68 0.16 230)", // sky
+  "oklch(0.48 0.2 300)", // grape
+  "oklch(0.8 0.13 100)", // lime
+  "oklch(0.68 0.17 50)", // tangerine
 ];
 
 type CategorySpending = {
@@ -48,16 +47,12 @@ export function BudgetPieChart({
       fill: CHART_COLORS[i % CHART_COLORS.length],
     }));
 
-  const chartConfig = data.reduce(
-    (acc, d, i) => {
-      acc[d.categoryName] = {
-        label: d.categoryName,
-        color: CHART_COLORS[i % CHART_COLORS.length],
-      };
-      return acc;
-    },
-    {} as Record<string, { label: string; color: string }>
-  );
+  const total = chartData.reduce((acc, d) => acc + d.value, 0);
+
+  const chartConfig = chartData.reduce((acc, d) => {
+    acc[d.name] = { label: d.name, color: d.fill };
+    return acc;
+  }, {} as ChartConfig);
 
   if (chartData.length === 0) {
     return null;
@@ -65,39 +60,28 @@ export function BudgetPieChart({
 
   return (
     <ChartContainer
-      config={chartConfig as ChartConfig}
-      className="w-full aspect-square min-h-[240px] sm:min-h-[320px]"
+      config={chartConfig}
+      className="mx-auto aspect-square w-full max-w-[320px]"
     >
       <PieChart>
         <ChartTooltip
           content={
             <ChartTooltipContent
+              hideLabel
               formatter={(value, _name, item) => (
-                <div className="flex w-full flex-wrap items-center gap-2">
+                <div className="flex w-full items-center gap-2">
                   <div
-                    className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-                    style={{
-                      backgroundColor: item?.color ?? item?.payload?.fill,
-                    }}
+                    className="size-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: item?.payload?.fill }}
                   />
-                  <div className="flex flex-1 justify-between leading-none items-center">
-                    <span className="text-muted-foreground">
-                      {item?.name ?? item?.payload?.name}
-                    </span>
-                    <span className="font-mono font-medium tabular-nums">
-                      {formatCurrency(Number(value))}
-                    </span>
-                  </div>
+                  <span className="text-muted-foreground">
+                    {item?.payload?.name}
+                  </span>
+                  <span className="ml-auto font-mono font-medium tabular-nums">
+                    {formatCurrency(Number(value))}
+                  </span>
                 </div>
               )}
-            />
-          }
-        />
-        <ChartLegend
-          content={
-            <ChartLegendContent
-              nameKey="name"
-              className="flex-wrap justify-center gap-x-4 gap-y-2"
             />
           }
         />
@@ -105,14 +89,45 @@ export function BudgetPieChart({
           data={chartData}
           dataKey="value"
           nameKey="name"
-          cx="50%"
-          cy="50%"
-          strokeWidth={1}
-          paddingAngle={2}
+          innerRadius="62%"
+          outerRadius="95%"
+          cornerRadius={8}
+          paddingAngle={3}
+          stroke="none"
         >
-          {chartData.map((entry, index) => (
+          {chartData.map((entry) => (
             <Cell key={entry.name} fill={entry.fill} />
           ))}
+          <Label
+            content={({ viewBox }) => {
+              if (!viewBox || !("cx" in viewBox) || !("cy" in viewBox)) {
+                return null;
+              }
+              return (
+                <text
+                  x={viewBox.cx}
+                  y={viewBox.cy}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                >
+                  <tspan
+                    x={viewBox.cx}
+                    y={(viewBox.cy ?? 0) - 10}
+                    className="fill-muted-foreground text-xs"
+                  >
+                    Budgeted
+                  </tspan>
+                  <tspan
+                    x={viewBox.cx}
+                    y={(viewBox.cy ?? 0) + 14}
+                    className="fill-foreground font-display text-lg font-semibold"
+                  >
+                    {formatCurrency(total)}
+                  </tspan>
+                </text>
+              );
+            }}
+          />
         </Pie>
       </PieChart>
     </ChartContainer>

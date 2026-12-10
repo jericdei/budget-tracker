@@ -1,6 +1,5 @@
-import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/format";
-import { BUDGET_TYPE_LABELS } from "@/lib/constants";
+import { CategoryIcon, FunProgress } from "@/components/fun";
 
 type CategorySpending = {
   categoryId: string;
@@ -23,48 +22,29 @@ export function BudgetBreakdownList({
   }
 
   return (
-    <div className="space-y-2">
-      {filtered.map((cat) => {
-        const pct = Math.min(
-          100,
-          (cat.spent / cat.allocatedAmount) * 100
-        );
-        return (
-          <div
-            key={cat.categoryId}
-            className="flex flex-col gap-1 rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-800"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate font-medium">{cat.categoryName}</p>
-              <Badge variant="secondary" className="shrink-0 text-xs">
-                {BUDGET_TYPE_LABELS[cat.categoryType]}
-              </Badge>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      cat.remaining < 0 ? "bg-amber-500" : "bg-emerald-500"
-                    }`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </div>
+    <div className="space-y-3">
+      {filtered.map((cat) => (
+        <div key={cat.categoryId} className="group flex items-center gap-3">
+          <CategoryIcon name={cat.categoryName} type={cat.categoryType} className="size-10" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="truncate text-sm font-semibold">{cat.categoryName}</p>
               <span
                 className={`shrink-0 text-xs font-medium ${
                   cat.remaining < 0
-                    ? "text-amber-600 dark:text-amber-400"
-                    : ""
+                    ? "text-rose-600 dark:text-rose-400"
+                    : "text-muted-foreground"
                 }`}
               >
-                {formatCurrency(cat.spent)} /{" "}
-                {formatCurrency(cat.allocatedAmount)}
+                {cat.remaining < 0
+                  ? `${formatCurrency(-cat.remaining)} over`
+                  : `${formatCurrency(cat.remaining)} left`}
               </span>
             </div>
+            <FunProgress spent={cat.spent} total={cat.allocatedAmount} />
           </div>
-        );
-      })}
+        </div>
+      ))}
     </div>
   );
 }

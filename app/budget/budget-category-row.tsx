@@ -20,7 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+import { CategoryIcon, FunProgress, rowClass } from "@/components/fun";
+import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { deleteBudgetCategory, updateBudgetCategory } from "@/lib/db/actions";
@@ -77,44 +78,51 @@ export function BudgetCategoryRow({
     router.refresh();
   }
 
-  const pct = Math.min(100, (spent / category.allocatedAmount) * 100);
+  const usedPct =
+    category.allocatedAmount > 0
+      ? Math.round((spent / category.allocatedAmount) * 100)
+      : 0;
 
   return (
     <>
-      <div className="flex flex-col gap-2 rounded-lg border border-slate-200 px-3 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-4 dark:border-slate-800">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate font-medium sm:max-w-full">{category.name}</p>
-            <Badge variant="secondary" className="shrink-0 text-xs">
-              {BUDGET_TYPE_LABELS[category.type]}
-            </Badge>
-          </div>
-          <div className="mt-2 flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
-            <div className="min-w-0 flex-1">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    remaining < 0 ? "bg-amber-500" : "bg-emerald-500"
-                  }`}
-                  style={{ width: `${pct}%` }}
-                />
+      <div className={cn(rowClass, "flex-row items-center")}>
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <CategoryIcon name={category.name} type={category.type} />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <p className="truncate font-semibold">{category.name}</p>
+                <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+                  {BUDGET_TYPE_LABELS[category.type] ?? category.type}
+                </span>
               </div>
+              <span
+                className={`text-xs font-medium sm:text-sm ${
+                  remaining < 0 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground"
+                }`}
+              >
+                {formatCurrency(spent)} / {formatCurrency(category.allocatedAmount)}
+              </span>
             </div>
-            <span
-              className={`shrink-0 text-xs font-medium sm:text-sm ${
-                remaining < 0 ? "text-amber-600 dark:text-amber-400" : ""
+            <FunProgress spent={spent} total={category.allocatedAmount} />
+            <p
+              className={`text-xs font-medium ${
+                remaining < 0 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground"
               }`}
             >
-              {formatCurrency(spent)} / {formatCurrency(category.allocatedAmount)}
-            </span>
+              {remaining < 0
+                ? `${formatCurrency(-remaining)} over budget`
+                : `${formatCurrency(remaining)} left · ${usedPct}% used`}
+            </p>
           </div>
         </div>
-        <div className="flex shrink-0 gap-1 self-end sm:self-auto">
+        <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
           <Button
             variant="ghost"
             size="icon"
             className="text-muted-foreground hover:text-foreground"
             onClick={openEdit}
+            aria-label="Edit category"
           >
             <Pencil className="size-4" />
           </Button>
@@ -123,6 +131,7 @@ export function BudgetCategoryRow({
             size="icon"
             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
             onClick={() => setShowDelete(true)}
+            aria-label="Delete category"
           >
             <Trash2 className="size-4" />
           </Button>
