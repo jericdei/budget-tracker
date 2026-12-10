@@ -16,8 +16,11 @@ import { AddTransactionDialog } from "@/app/transactions/add-transaction-dialog"
 import { StartNewPeriodDialog } from "@/components/start-new-period-dialog";
 import { AddFundsDialog } from "@/components/add-funds-dialog";
 import { EmptyState, cardClass } from "@/components/fun";
+import { getTotalDebtBalance } from "@/lib/db/debts";
+import { getTotalSaved } from "@/lib/db/savings";
 import {
   ArrowRight,
+  CreditCard,
   Flame,
   PartyPopper,
   PiggyBank,
@@ -60,14 +63,23 @@ function moodFor(
 }
 
 export default async function DashboardPage() {
-  const [periodIncome, spendingByCategory, recentTransactions, categories, periodLabel] =
-    await Promise.all([
-      getTotalPeriodIncome(),
-      getSpendingByCategory(),
-      getTransactions(),
-      getBudgetCategories(),
-      getCurrentPeriodLabel(),
-    ]);
+  const [
+    periodIncome,
+    spendingByCategory,
+    recentTransactions,
+    categories,
+    periodLabel,
+    debtLeft,
+    totalSaved,
+  ] = await Promise.all([
+    getTotalPeriodIncome(),
+    getSpendingByCategory(),
+    getTransactions(),
+    getBudgetCategories(),
+    getCurrentPeriodLabel(),
+    getTotalDebtBalance(),
+    getTotalSaved(),
+  ]);
 
   const totalAllocated = spendingByCategory.reduce(
     (acc, c) => acc + c.allocatedAmount,
@@ -141,7 +153,7 @@ export default async function DashboardPage() {
       </section>
 
       {/* Mini stats */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <MiniStat
           icon={Target}
           label="Period budget"
@@ -153,6 +165,20 @@ export default async function DashboardPage() {
           label="Spent so far"
           value={formatCurrency(totalSpent)}
           bubble="bg-pink-100 text-pink-600 dark:bg-pink-500/15 dark:text-pink-300"
+        />
+        <MiniStat
+          icon={CreditCard}
+          label="Debt left"
+          value={formatCurrency(debtLeft)}
+          href="/debts"
+          bubble="bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300"
+        />
+        <MiniStat
+          icon={PiggyBank}
+          label="Total saved"
+          value={formatCurrency(totalSaved)}
+          href="/savings"
+          bubble="bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300"
         />
       </div>
 
@@ -258,14 +284,19 @@ function MiniStat({
   label,
   value,
   bubble,
+  href,
 }: {
   icon: LucideIcon;
   label: string;
   value: string;
   bubble: string;
+  href?: string;
 }) {
+  const Wrapper = href ? Link : "div";
   return (
-    <div className="group flex animate-in items-center gap-3 rounded-3xl border border-violet-100 bg-card/90 p-4 shadow-sm fade-in slide-in-from-bottom-2 duration-700 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-violet-500/10 dark:border-white/10">
+    <Wrapper
+      href={href as string}
+      className="group flex animate-in items-center gap-3 rounded-3xl border border-violet-100 bg-card/90 p-4 shadow-sm fade-in slide-in-from-bottom-2 duration-700 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-violet-500/10 dark:border-white/10">
       <div
         className={`flex size-11 shrink-0 items-center justify-center rounded-2xl transition-transform group-hover:-rotate-6 group-hover:scale-110 ${bubble}`}
       >
@@ -277,6 +308,6 @@ function MiniStat({
           {value}
         </p>
       </div>
-    </div>
+    </Wrapper>
   );
 }

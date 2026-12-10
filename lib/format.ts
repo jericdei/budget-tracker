@@ -35,3 +35,24 @@ export function formatCurrency(value: number) {
   }).format(value);
 }
 
+
+export function formatDate(date: Date | string) {
+  const d = typeof date === "string" ? new Date(date) : date;
+  return d.toLocaleDateString("en-US", {
+    timeZone: MANILA_TZ,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+/** Today's date as YYYY-MM-DD in Manila time, for date inputs. */
+export function todayInputValue() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: MANILA_TZ });
+}
+
+export function ordinal(n: number) {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}

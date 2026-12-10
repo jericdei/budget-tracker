@@ -26,6 +26,7 @@ import {
   PawPrint,
   Baby,
   Fuel,
+  Laptop,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,7 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
 
 // First match wins, so more specific words come first.
 const KEYWORD_ICONS: [RegExp, LucideIcon][] = [
+  [/laptop|computer|macbook|gadget|\bpc\b|ipad|tablet/i, Laptop],
   [/internet|wifi|pldt|globe|converge|fiber/i, Wifi],
   [/load|phone|mobile|data/i, Smartphone],
   [/electric|utilit|meralco|power|water|bill/i, Zap],
@@ -196,6 +198,38 @@ export function FunProgress({
         className={cn(
           "h-full origin-left animate-grow rounded-full bg-gradient-to-r transition-[width] duration-700",
           fill
+        )}
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}
+
+/** Progress toward something good (paying off, saving up): turns green when complete. */
+export function GoalProgress({
+  value,
+  goal,
+  className,
+}: {
+  value: number;
+  goal: number;
+  className?: string;
+}) {
+  const ratio = goal > 0 ? value / goal : 0;
+  const pct = Math.max(0, Math.min(100, ratio * 100));
+  const done = goal > 0 && ratio >= 1;
+  return (
+    <div
+      className={cn("h-3 w-full overflow-hidden rounded-full bg-muted", className)}
+      role="progressbar"
+      aria-valuenow={Math.round(pct)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <div
+        className={cn(
+          "h-full origin-left animate-grow rounded-full bg-gradient-to-r transition-[width] duration-700",
+          done ? "from-emerald-400 to-teal-500" : "from-violet-500 to-fuchsia-500"
         )}
         style={{ width: `${pct}%` }}
       />
